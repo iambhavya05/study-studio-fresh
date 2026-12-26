@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { AddText } from '../parts/AddText'
 import { useApp } from '../parts/context'
 import { AiHelp, hasNotes, NotesPanel } from '../parts/Notes'
+import { SessionQuestions } from '../parts/practice/SessionQuestions'
 import { Box, Button, Tick } from '../parts/ui'
+import { useSeconds } from '../parts/useSeconds'
 import { changeMark, markSession, toggleDone, updateSession } from '../rules/actions'
 import { addDays, showDay } from '../rules/days'
 import { underKeepReturning } from '../rules/graph'
 import { indexOf } from '../rules/index'
 import { kindOf } from '../rules/objectives'
+import { returnsOf } from '../rules/practice/returns'
 import { viewOf } from '../rules/progress'
 import { MARK_WORDS, returnState } from '../rules/returns'
 import type { MarkRec, MarkWord, SessionRec } from '../rules/types'
@@ -27,32 +30,10 @@ export function Session({ id }: { id: string }) {
   const [breaking, setBreaking] = useState(false)
   const [changing, setChanging] = useState(false)
 
-  // How long the session is on the screen, added up over every visit. Time in the background doesn't count.
-  useEffect(() => {
-    let since: number | null = document.visibilityState === 'hidden' ? null : app.now().getTime()
-    const add = () => {
-      if (since === null) return
-      const now = app.now().getTime()
-      const seconds = Math.round((now - since) / 1000)
-      since = now
-      if (seconds > 0) app.update((w, nid) => {
-        const cur = w.records[id]
-        return cur?.t === 'session' ? updateSession(w, nid, id, { seconds: cur.seconds + seconds }) : w
-      })
-    }
-    const onChange = () => {
-      if (document.visibilityState === 'hidden') {
-        add()
-        since = null
-      } else if (since === null) since = app.now().getTime()
-    }
-    document.addEventListener('visibilitychange', onChange)
-    return () => {
-      document.removeEventListener('visibilitychange', onChange)
-      add()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id])
+  useSeconds(id, (seconds) => app.update((w, nid) => {
+    const cur = w.records[id]
+    return cur?.t === 'session' ? updateSession(w, nid, id, { seconds: cur.seconds + seconds }) : w
+  }))
 
   if (!s) return null
   const set = (patch: Partial<SessionRec>) => app.update((w, nid) => updateSession(w, nid, id, patch, ctx.today))
@@ -84,6 +65,7 @@ export function Session({ id }: { id: string }) {
         <p className="question">{s.question}</p>
         <Box label="Write here, on paper, or say it aloud." value={s.written} onChange={(v) => set({ written: v })} lines={6} />
         <Button main onClick={() => set({ step: 'look' })}>{kind.afterTry}</Button>
+        <SessionQuestions session={s} objective={o} />
         <Button small onClick={() => set({ step: 'read' })}>Read first</Button>
       </section>
     )
@@ -111,7 +93,7 @@ export function Session({ id }: { id: string }) {
     )
   }
 
-  const st = returnState(marks, kr.has(s.subject))
+  const st = returnState(returnsOf(world, s.subject), kr.has(s.subject))
   const said = st.finished ? "Finished. It won't come back by itself."
     : st.due === addDays(ctx.today, 1) ? `Comes back tomorrow, ${showDay(st.due)}.` : `Comes back on ${showDay(st.due ?? ctx.today)}.`
   const mark = s.mark ? (world.records[s.mark] as MarkRec | undefined) : undefined

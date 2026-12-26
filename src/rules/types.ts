@@ -1,13 +1,16 @@
 // The shapes the rules work on. Every record has an id and an order number n
 // ("added first" means the smaller n). src/storage adds the times.
 
+import type { DayNumbers, PackPart, PracticeRec } from './practice/types'
+import { PRACTICE_TYPES } from './practice/types'
+
 export type Day = string // YYYY-MM-DD, the person's local calendar day
 export type MarkWord = 'yes' | 'partly' | 'notyet'
 export type Uses = 'ASK' | 'TRY' | 'OWN QUESTION'
 export type ConnectionType = 'part' | 'before' | 'related'
 export type Step = 'read' | 'try' | 'look' | 'after'
 
-interface Base { id: string; n: number; created?: string; changed?: string }
+export interface Base { id: string; n: number; created?: string; changed?: string }
 
 export interface ObjectiveRec extends Base {
   t: 'objective'
@@ -41,11 +44,11 @@ export interface PutOffRec extends Base { t: 'putoff'; subject: string; day: Day
 
 export type Rec =
   | ObjectiveRec | SubjectRec | NameRec | DetailRec | ConnectionRec | MarkRec | TheoryRec | NoteRec
-  | AiNoteRec | LinkRec | SessionRec | OwnQuestionRec | QuestionRec | PutOffRec
+  | AiNoteRec | LinkRec | SessionRec | OwnQuestionRec | QuestionRec | PutOffRec | PracticeRec
 export type RecType = Rec['t']
 export const RECORD_TYPES: RecType[] = [
   'objective', 'subject', 'name', 'detail', 'connection', 'mark', 'theory', 'note',
-  'ainote', 'link', 'session', 'ownquestion', 'question', 'putoff',
+  'ainote', 'link', 'session', 'ownquestion', 'question', 'putoff', ...PRACTICE_TYPES,
 ]
 
 export interface Settings {
@@ -53,6 +56,10 @@ export interface Settings {
   front?: { objective: string; day: Day }
   lastBackup?: { at: string; day: Day; n: number }
   persistAsked?: boolean
+  /** Today's number for an objective, such as 6 passages. It stays until it's changed. */
+  dayNumber?: Record<string, { unit: string; count: number }>
+  /** "Only this subject today", until midnight. */
+  onlyToday?: { objective: string; subject: string; day: Day }
   /** What's typed in a box and not used yet, by box. It's kept as it's typed, so closing the app loses none of it. */
   typed?: Record<string, string>
 }
@@ -71,6 +78,9 @@ export interface Pack {
   facts: { name: string; value: string; from: string }[]
   keepReturning?: string[]
   webLinks?: { subject: string; title: string; url: string }[]
+  parts?: PackPart[]
+  dayNumbers?: DayNumbers[]
+  passageSteps?: { from: string; steps: string[] }
   defaultPaper: string
   papers: Paper[]
 }

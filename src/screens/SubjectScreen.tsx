@@ -8,6 +8,7 @@ import { dropTyped, openSession, setQuestion, setTheory } from '../rules/actions
 import { underKeepReturning } from '../rules/graph'
 import { indexOf } from '../rules/index'
 import { objectiveLabel, openOrder } from '../rules/objectives'
+import { returnsOf } from '../rules/practice/returns'
 import { rowCounts, THEORY_WORDS, viewOf, type Theory } from '../rules/progress'
 import { returnState, stateLabel } from '../rules/returns'
 import { questionFor, serveLine, serves, whyOf } from '../rules/serve'
@@ -33,7 +34,7 @@ export function SubjectScreen({ id }: { id: string }) {
   const parts = view.parts(id)
   const doneDay = Boolean(ix.theory(id).done)
   const theory = view.theory(id)
-  const state = stateLabel(returnState(ix.marks(id), kr.has(id)))
+  const state = stateLabel(returnState(returnsOf(world, id), kr.has(id)))
   const others = ix.otherNames(id)
   const why = whyOf(world, id)
   const start = () => {

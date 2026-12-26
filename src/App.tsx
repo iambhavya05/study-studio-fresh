@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppContext, type AppState } from './parts/context'
 import { readRoute, routeHash, type Route } from './parts/route'
+import { useSetClock } from './parts/useSetClock'
 import { Trouble, type AppTrouble } from './parts/Trouble'
 import { syncPacks } from './rules/apply'
 import { dayOf } from './rules/days'
 import type { Kinds, Pack, World } from './rules/types'
 import { MapScreen } from './screens/MapScreen'
+import { Practice } from './screens/practice/Practice'
+import { SetScreen } from './screens/practice/SetScreen'
 import { SubjectScreen } from './screens/SubjectScreen'
 import { Today } from './screens/Today'
 import { askAgain, keepData } from './storage/keep'
@@ -111,6 +114,8 @@ export function App({ packs, kinds, clock = realClock, dbName, updateReady = fal
     }
   }, [store, world, go, clock, updateReady, packs, kinds, today, onUpdate])
 
+  useSetClock(world, clock, app?.update)
+
   const tryAgain = () => { if (store) store.flush().catch(() => undefined); else setTries(tries + 1) }
   if (!app || trouble === 'newer') {
     return <main className="app">{trouble ? <Trouble trouble={trouble} onTry={tryAgain} /> : <p>Opening your study map.</p>}</main>
@@ -123,11 +128,14 @@ export function App({ packs, kinds, clock = realClock, dbName, updateReady = fal
           <Trouble trouble={trouble} onTry={tryAgain} />
           {route.screen === 'map' ? <MapScreen objective={route.objective} /> : null}
           {route.screen === 'subject' && subjectOk ? <SubjectScreen key={route.subject} id={route.subject} /> : null}
+          {route.screen === 'practice' ? <Practice key={route.objective ?? ''} objective={route.objective} view={route.view} /> : null}
+          {route.screen === 'set' ? <SetScreen key={route.set} id={route.set} /> : null}
           {route.screen === 'today' || (route.screen === 'subject' && !subjectOk) ? <Today setup={route.screen === 'today' ? route.setup : undefined} /> : null}
         </main>
         <nav className="bar" aria-label="Screens">
           <button type="button" aria-current={route.screen === 'today' ? 'page' : undefined} onClick={() => go({ screen: 'today' })}>Today</button>
           <button type="button" aria-current={route.screen === 'map' ? 'page' : undefined} onClick={() => go({ screen: 'map' })}>Map</button>
+          <button type="button" aria-current={route.screen === 'practice' || route.screen === 'set' ? 'page' : undefined} onClick={() => go({ screen: 'practice' })}>Practice</button>
         </nav>
       </div>
     </AppContext.Provider>

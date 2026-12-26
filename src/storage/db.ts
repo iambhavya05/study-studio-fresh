@@ -14,6 +14,9 @@ const UPGRADES: ((db: IDBDatabase) => void)[] = [
     db.createObjectStore('settings', { keyPath: 'key' })
     db.createObjectStore('undo', { keyPath: 'key' })
   },
+  // 2: practice. Its questions, sets and answers are new kinds of record on the same shelves, so nothing moves.
+  // The number makes a window with the app from before let go, because it doesn't know these kinds.
+  () => undefined,
 ]
 export const DB_VERSION = UPGRADES.length
 export const STORES = ['records', 'removed', 'settings', 'undo'] as const

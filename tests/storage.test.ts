@@ -5,9 +5,14 @@ import {
 import { addFromText, pickExam, syncPacks } from '../src/rules/apply'
 import { indexOf } from '../src/rules/index'
 import { countsFor, theoryLine, tickable, viewOf } from '../src/rules/progress'
+import { addQuestions, removeItems } from '../src/rules/practice/add'
+import { choose, endSet, say, setFact, startSet } from '../src/rules/practice/act'
+import { readQuestions } from '../src/rules/practice/read'
+import { stockOf } from '../src/rules/practice/stock'
+import { change } from '../src/rules/draft'
 import { RECORD_TYPES, type Pack, type World } from '../src/rules/types'
 import { backupName, parseBackup, summarise } from '../src/storage/backupfile'
-import { DB_VERSION, inTx, openDb } from '../src/storage/db'
+import { DB_VERSION } from '../src/storage/db'
 import { Store } from '../src/storage/store'
 import { ctxFor, cuet, kinds, MON, nlsat, objective, packs, sid } from './helpers/world'
 
@@ -32,7 +37,21 @@ function everything(store: Store): World {
   w = updateSession(s.world, id, s.session, { written: 'Equality, freedom', step: 'look', seconds: 42 })
   w = markSession(w, id, ctxFor(MON), s.session, 'partly')
   w = chooseFront(w, indexOf(w).all('objective')[1].id, MON)
-  return w
+  return practised(w, id)
+}
+
+/** A set and a paper, answered, with every kind of record that Practice makes. */
+function practised(world: World, id: () => string): World {
+  const now = { iso: '2026-12-28T10:00:00.000Z', day: MON }
+  let w = addQuestions(world, id, readQuestions('SOURCE: Mine\nPASSAGE: P\nText\nEND PASSAGE\nQ: One?\nA) x\nB) y\nANSWER: B\nSUBJECT: Algebra\nQ: Two?\nA) x\nB) y\nANSWER: B\nSUBJECT: Algebra'))
+  const objective = indexOf(w).all('objective')[0].id
+  const items = stockOf(w).items.map((i) => i.id)
+  w = setFact(setFact(w, id, items[0], 'checked', MON), id, items[0], 'subject', sid(w, 'Geometry'))
+  const s = startSet(w, id, { objective, way: 'slowly', items, now })
+  w = endSet(choose(s.world, id, stockOf(s.world).answers(s.set)[0].id, 0, MON), id, s.set, now)
+  w = say(w, id, s.set, 1, 'reason', 'misread')
+  const p = startSet(w, id, { objective, way: 'timed', items: 2, now, paper: { name: 'Mock 1', options: 4, passages: 0, keyCame: true } })
+  return change(p.world, id, (d) => { d.add({ t: 'key', set: p.set, no: 1, choice: 2 }) })
 }
 
 describe('storage', () => {
@@ -56,19 +75,47 @@ describe('storage', () => {
     expect(note?.changed).toBe('2026-12-29T10:00:00.000Z')
   })
 
-  it('opens data saved by the version before (this is the first version, so version 1 data)', async () => {
-    expect(DB_VERSION).toBe(1)
+  it('opens data saved by the version before, with nothing lost, and takes new kinds of record', async () => {
+    expect(DB_VERSION).toBe(2)
     const name = `test-db-${++dbCount}`
-    const db = await openDb(name)
-    await inTx(db, ['records', 'settings'], 'readwrite', (t) => {
-      t.objectStore('records').put({ id: 'a1', t: 'subject', n: 1, created: '2026-12-01T00:00:00.000Z', changed: '2026-12-01T00:00:00.000Z' })
-      t.objectStore('records').put({ id: 'a2', t: 'name', n: 2, subject: 'a1', text: 'Tides', main: true, created: '2026-12-01T00:00:00.000Z', changed: '2026-12-01T00:00:00.000Z' })
-      t.objectStore('settings').put({ key: 'nextN', value: 3 })
+    const at = '2026-12-01T00:00:00.000Z'
+    const old = [
+      { id: 'a1', t: 'subject', n: 1, created: at, changed: at },
+      { id: 'a2', t: 'name', n: 2, subject: 'a1', text: 'Tides', main: true, created: at, changed: at },
+      { id: 'a3', t: 'mark', n: 3, subject: 'a1', day: '2026-12-01', mark: 'yes', uses: 'ASK', question: 'What are they?', written: 'The sea', created: at, changed: at },
+    ]
+    // The shelves as version 1 made them.
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const r = indexedDB.open(name, 1)
+      r.onupgradeneeded = () => {
+        for (const store of ['records', 'removed']) r.result.createObjectStore(store, { keyPath: 'id' })
+        for (const store of ['settings', 'undo']) r.result.createObjectStore(store, { keyPath: 'key' })
+      }
+      r.onsuccess = () => resolve(r.result)
+      r.onerror = () => reject(r.error)
+    })
+    await new Promise<void>((resolve, reject) => {
+      const t = db.transaction(['records', 'removed', 'settings'], 'readwrite')
+      for (const r of old) t.objectStore('records').put(r)
+      t.objectStore('removed').put({ id: 'a0', t: 'removed', was: 'note', created: at, changed: at, removedAt: at })
+      t.objectStore('settings').put({ key: 'nextN', value: 4 })
+      t.oncomplete = () => resolve()
+      t.onerror = () => reject(t.error)
     })
     db.close()
     const s = await Store.open(() => new Date(), name)
-    expect(indexOf(s.world).name('a1')).toBe('Tides')
-    expect(s.world.settings.nextN).toBe(3)
+    const b = await s.backup()
+    expect(b.records).toEqual(old)
+    expect(b.removed.map((r) => r.id)).toEqual(['a0'])
+    expect([indexOf(s.world).name('a1'), s.world.settings.nextN]).toEqual(['Tides', 4])
+    await s.save(practised(pickExam(s.world, s.newId, cuet, kinds).world, s.newId))
+    s.close()
+    const again = await Store.open(() => new Date(), name)
+    expect(stockOf(again.world).sets.length).toBe(2)
+    expect(again.world.records.a3).toEqual(old[2])
+    // A backup made before this version still opens.
+    const parsed = parseBackup(JSON.stringify({ app: 'study-studio-fresh', format: 1, made: at, records: old, removed: [], settings: [] }))
+    expect(parsed.ok).toBe(true)
   })
 
   it('the backup holds every kind of record, removed ones and settings', async () => {
@@ -113,6 +160,16 @@ describe('storage', () => {
     expect(parseBackup('{"app": "study-studio-fresh", "format": 99, "records": [], "removed": [], "settings": []}'))
       .toEqual({ ok: false, why: 'This backup is from a newer version of the app. Update the app first. Nothing was changed.' })
     expect(parseBackup('{"app": "study-studio-fresh", "format": 1, "records": [{"id": 3}], "removed": [], "settings": []}').ok).toBe(false)
+  })
+
+  it('a removed question keeps only its id, its kind and its times', async () => {
+    const s = await fresh()
+    await s.save(everything(s))
+    const item = stockOf(s.world).items[1]
+    await s.save(removeItems(s.world, s.newId, [item.id]))
+    const b = await s.backup()
+    expect(Object.keys(b.removed.find((r) => r.id === item.id) ?? {}).sort()).toEqual(['changed', 'created', 'id', 'removedAt', 't', 'was'])
+    expect(parseBackup(JSON.stringify(b)).ok).toBe(true)
   })
 
   it('"Undo the restore" puts back what was here', async () => {
