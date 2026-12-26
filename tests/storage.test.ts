@@ -189,3 +189,27 @@ describe('keeping the data', () => {
     Object.defineProperty(navigator, 'storage', { value: before, configurable: true })
   })
 })
+
+describe('after a restore', () => {
+  it('asks the browser on this device to keep the data again, if there are marks or theory days', async () => {
+    const keep = await import('../src/storage/keep')
+    let calls = 0
+    const nav = navigator as unknown as { storage?: unknown }
+    const before = nav.storage
+    Object.defineProperty(navigator, 'storage', { value: { persist: async () => { calls++; return true } }, configurable: true })
+    const phone = await fresh()
+    let w = pickExam(phone.world, phone.newId, cuet, kinds).world
+    w = keep.keepData(toggleDone(w, phone.newId, sid(w, 'Algebra'), MON))
+    await phone.save(w)
+    expect(calls).toBe(1)
+    const computer = await fresh()
+    const restored = keep.afterRestore(await computer.restore(await phone.backup()))
+    expect(calls).toBe(2)
+    expect(restored.settings.persistAsked).toBe(true)
+    const empty = await fresh()
+    const none = keep.afterRestore(await computer.restore(await empty.backup()))
+    expect(calls).toBe(2)
+    expect(none.settings.persistAsked).toBe(false)
+    Object.defineProperty(navigator, 'storage', { value: before, configurable: true })
+  })
+})
