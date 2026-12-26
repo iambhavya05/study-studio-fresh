@@ -196,7 +196,7 @@ I'm learning {subject}. {how it serves the objective} Why I'm learning: {objecti
 
 ## Step 5. Home screen and no internet
 
-Use vite-plugin-pwa. Name "Study Studio", standalone, icons at 192 and 512 pixels and a maskable one, all made from one simple SVG. Keep all the app's files for use with no internet. When a new version is ready, show "A new version is ready." and "Update" on Today only. Never reload by itself.
+Use vite-plugin-pwa. Name "Study Studio", standalone, icons at 192 and 512 pixels and a maskable one, all made from one simple SVG each time the app is built, so the project holds no picture files. Keep all the app's files for use with no internet. When a new version is ready, show "A new version is ready." and "Update" on Today only. Never reload by itself.
 
 ## Tests
 

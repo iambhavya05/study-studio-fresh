@@ -10,8 +10,9 @@ A study app for anyone learning anything, used mostly on a phone. Its first job 
 - No network calls from the app's own code: no fetch, XMLHttpRequest, WebSocket, EventSource or sendBeacon anywhere in src. The service worker that vite-plugin-pwa makes may keep the app's own files, and pdfjs-dist may load its own helper files from the app's own address. Links open in the browser.
 - No fonts, scripts or images from other sites.
 - No predicted rank, score or readiness. No streaks, badges or praise.
-- This repository is public. Put no real person's name, notes or answers in it. Copy no questions, passages or explanations from books, papers, coaching material or websites.
-- Work only in this repository. Leave every other repository and website alone.
+- This project's code is public. Put no real person's name, notes or answers in it. Copy no questions, passages or explanations from books, papers, coaching material or websites.
+- Work only in this project. Leave every other project, repository and website alone.
+- It's a plain web app. Don't turn it into a Copilot Managed Runtime app or add any platform's own packages, and don't publish or share it. The person puts it on the web, so that it can be installed and work with no internet.
 
 ## Packages
 
@@ -77,4 +78,5 @@ src/packs, src/data (wording and samples), src/rules (plain functions with no Re
 - If you can't finish, stop at the end of a step with everything passing, and say which step comes next. Leave no half-built step, skipped test or placeholder.
 - If the code disagrees with an example in the task, the code is wrong. If you think the example is wrong, leave it as it is and say so.
 - Build nothing listed under "Not in this task".
-- If the project is on GitHub, open a pull request, ready for review. Under the heading "Report", say in plain words what works now, what you tested, what isn't done, and anything the person has to do.
+- Then give the person the whole project as one file to download, study-studio.zip, with the .github folder and without node_modules, dist and .git. If you can't, say so.
+- Under the heading "Report", say in plain words what works now, what you tested, what isn't done, and anything the person has to do.
