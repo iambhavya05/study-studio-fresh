@@ -9,14 +9,16 @@ import { showTime } from '../../rules/practice/score'
 import type { ChoicePart } from '../../rules/practice/types'
 import type { ObjectiveRec, Pack } from '../../rules/types'
 
-type SetsProps = { objective: ObjectiveRec; pack?: Pack; part?: ChoicePart; chosen: string; onChoose: (id: string) => void }
+type SetsProps = { objective: ObjectiveRec; pack?: Pack; part?: ChoicePart; chosen: string; day?: string; onChoose: (id: string) => void }
 
 /** The sets of one part, then the time a set takes and the two ways to do it. chosen is one set of one part. */
-export function Sets({ objective, pack, part, chosen, onChoose }: SetsProps) {
+export function Sets({ objective, pack, part, chosen, day, onChoose }: SetsProps) {
   const app = useApp()
   const { world, ctx } = app
   const ix = indexOf(world)
-  const [only, setOnly] = useState('')
+  const [own, setOnly] = useState('')
+  // "Only this subject today" comes first.
+  const only = day ?? own
   const key = (id: string) => `${part?.id ?? ''}/${id}`
   const subjects = subjectsWithQuestions(world, objective, part)
   const choices = choicesFor(world, objective, part, only || undefined)
@@ -43,7 +45,7 @@ export function Sets({ objective, pack, part, chosen, onChoose }: SetsProps) {
     <section aria-label={title}>
       <h2>{title}</h2>
       {part ? <p>{`The full part is ${part.questions} questions in ${part.minutes} min. `}{label ? <span className="label">{label}</span> : null}</p> : null}
-      {subjects.length > 1 ? (
+      {day ? <p>{`Only ${ix.name(day)} today.`}</p> : subjects.length > 1 ? (
         <Select label="Only one subject" value={only} onChange={setOnly}
           options={[{ value: '', label: 'Any subject' }, ...subjects.map((s) => ({ value: s.id, label: `${ix.name(s.id)} (${s.count})` }))]} />
       ) : null}

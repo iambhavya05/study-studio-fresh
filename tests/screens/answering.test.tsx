@@ -65,9 +65,10 @@ describe('answering', () => {
   })
 
   it('CUET PG 2027 and Lamps have "Skip", because a blank costs nothing, and Lamps shows 5 options', async () => {
-    for (const [pack, subject, count, set] of [[cuet, 'Algebra', 4, '10 questions'], [lighthouse, 'Wicks', 5, '10 questions']] as const) {
+    for (const [pack, subject, count, part] of [[cuet, 'Algebra', 4, 'Whole paper'], [lighthouse, 'Wicks', 5, 'Lamps']] as const) {
       const s = await examWith(db(), pack, 2, subject, count)
-      await start(s, set, 'Timed')
+      await tapSet(s, part, '10 questions')
+      await s.tap('Timed')
       expect(options(s).length).toBe(count)
       await s.tap('Skip')
       expect(all(s, '.answering h2')).toEqual(['Question 2 of 2'])

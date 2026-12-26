@@ -80,6 +80,12 @@ export function accuracyOf(world: World, objective: string): Accuracy {
   return out
 }
 
+/** "72% right, from 54 checked questions". */
+export function accuracyLine({ right, all }: Accuracy): string {
+  if (!all) return 'No checked questions yet.'
+  return `${Math.round((100 * right) / all)}% right, from ${all} checked ${all === 1 ? 'question' : 'questions'}`
+}
+
 /** How long a set took: the clock's own time, or the time its questions were on the screen. */
 export function secondsUsed(world: World, set: SetRec): number {
   if (set.until && set.ended) return Math.min(set.limit ?? Infinity, Math.round((Date.parse(set.ended) - Date.parse(set.started)) / 1000))

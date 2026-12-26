@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { useApp } from '../../parts/context'
 import { AnswerCard } from '../../parts/practice/AnswerCard'
+import { PaperCard } from '../../parts/practice/PaperCard'
 import { Button } from '../../parts/ui'
 import { updateSession } from '../../rules/actions'
+import { changeSet } from '../../rules/practice/act'
 import { reasonLine, resultOf, secondsUsed, uncheckedLine } from '../../rules/practice/result'
 import { showTime, tallyLine, working } from '../../rules/practice/score'
 import type { Outcome } from '../../rules/practice/stock'
@@ -17,11 +19,6 @@ export function Result({ set }: { set: SetRec }) {
   const open = session?.t === 'session' && session.open ? session : undefined
   const of = (outcome: Outcome) => r.rows.map((x, i) => ({ ...x, place: i + 1 })).filter((x) => x.outcome === outcome)
   const wrong = of('wrong')
-  const study = () => {
-    const first = document.getElementById('went-wrong')
-    first?.scrollIntoView?.({ block: 'start' })
-    first?.focus({ preventScroll: true })
-  }
   const lookAt = () => {
     if (!open) return
     app.update((w, id) => updateSession(w, id, open.id, { step: 'look' }))
@@ -32,8 +29,10 @@ export function Result({ set }: { set: SetRec }) {
     if (!list.length) return null
     return (
       <section>
-        <h2 id={outcome === 'wrong' ? 'went-wrong' : undefined} tabIndex={-1}>{`${title} (${list.length})`}</h2>
-        {list.map((x) => <AnswerCard key={x.a.id} set={set} a={x.a} outcome={outcome} title={set.paper ? `Question ${x.a.no}` : `Question ${x.place}`} />)}
+        <h2>{`${title} (${list.length})`}</h2>
+        {list.map((x) => (set.paper
+          ? <PaperCard key={x.a.id} a={x.a} outcome={outcome} title={`Question ${x.a.no}`} />
+          : <AnswerCard key={x.a.id} a={x.a} outcome={outcome} title={`Question ${x.place}`} />))}
       </section>
     )
   }
@@ -46,14 +45,16 @@ export function Result({ set }: { set: SetRec }) {
       <p>{`Time used: ${showTime(secondsUsed(world, set))}${set.limit ? ` of ${showTime(set.limit)}` : ''}.`}</p>
       <ul className="plainlist">{r.subjects.map((s) => <li key={s.name}>{`${s.name}: ${s.right} of ${s.all}`}</li>)}</ul>
       {unchecked ? <p>{unchecked}</p> : null}
+      {r.noKey ? <p>{r.noKey === 1 ? '1 number had no letter in the key, so it was left out.' : `${r.noKey} numbers had no letter in the key, so they were left out.`}</p> : null}
       {r.needReason ? <p role="status">{reasonLine(r.needReason)}</p> : null}
       <div className="row">
         {open ? <Button main onClick={lookAt}>Go on to Look</Button> : null}
-        {wrong.length ? <Button main={!open} disabled={r.needReason > 0} onClick={study}>Study the mistakes</Button> : null}
+        {wrong.length ? <Button main={!open} disabled={r.needReason > 0} onClick={() => app.go({ screen: 'mistakes' })}>Study the mistakes</Button> : null}
         <Button main={!open && !wrong.length} onClick={() => app.go({ screen: 'practice', objective: set.objective })}>Back to Practice</Button>
+        {set.paper ? <Button small onClick={() => app.update((w, id) => changeSet(w, id, set.id, { stage: 'key' }))}>Change the key</Button> : null}
       </div>
       {group('Wrong', 'wrong')}
-      {group('Left blank', 'blank')}
+      {group('Blank', 'blank')}
       {group('Right', 'right')}
     </section>
   )

@@ -2,6 +2,7 @@ import { useApp } from '../../parts/context'
 import { Button } from '../../parts/ui'
 import { stockOf } from '../../rules/practice/stock'
 import { Answering } from './Answering'
+import { PaperAnswers, PaperKey } from './Paper'
 import { Result } from './Result'
 
 /** One set, wherever it has got to. */
@@ -16,5 +17,7 @@ export function SetScreen({ id }: { id: string }) {
       </section>
     )
   }
-  return set.stage === 'open' ? <Answering set={set} /> : <Result set={set} />
+  if (set.stage === 'key') return <PaperKey set={set} />
+  if (set.stage === 'done') return <Result set={set} />
+  return set.paper ? <PaperAnswers set={set} /> : <Answering set={set} />
 }

@@ -76,9 +76,11 @@ textarea { resize: vertical; }
 .outline, .outline ul { list-style: none; margin: 0; padding: 0; }
 .outline ul { padding-left: 1rem; border-left: 2px solid var(--soft); }
 .outline li { padding: 0.3rem 0; border-top: 1px solid var(--soft); }
-.rowline { display: flex; align-items: center; flex-wrap: nowrap; }
-.rowline .name { flex: 1 1 auto; min-width: 0; margin-right: 0.3rem; }
+/* A label goes under a long name, so that no word of the name has to break. */
+.rowline { display: flex; align-items: center; flex-wrap: wrap; }
+.rowline .name { flex: 1 1 8rem; min-width: min-content; margin-right: 0.3rem; }
 .rowline .label, .rowline .fold, .rowline .tickwrap { flex: none; }
+.rowline .label { order: 1; }
 .name { border-color: transparent; background: transparent; font-weight: 600; }
 .name.big { font-size: 1.3rem; padding-left: 0; }
 .fold { margin: 0.3rem 0 0.3rem auto; text-align: center; }
@@ -94,10 +96,10 @@ textarea { resize: vertical; }
 .facts li { margin: 0.5rem 0; }
 .source { color: var(--muted); }
 .bar {
-  position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 0.5rem;
-  padding: 0.5rem; background: var(--bg); border-top: 2px solid var(--soft);
+  position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 0.2rem;
+  padding: 0.5rem 0.2rem; background: var(--bg); border-top: 2px solid var(--soft);
 }
-.bar button { flex: 1 1 auto; max-width: 12rem; margin: 0; padding: 0.6rem 0.2rem; text-align: center; font-weight: 600; }
+.bar button { flex: 1 1 auto; max-width: 12rem; margin: 0; padding: 0.6rem 0.1rem; font-size: 17px; white-space: nowrap; text-align: center; font-weight: 600; }
 .bar button[aria-current='page'] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 
 /* Practice */
@@ -123,3 +125,8 @@ textarea { resize: vertical; }
 .says { font-weight: 600; margin: 0.2rem 0; }
 .answered { border-top: 2px solid var(--soft); padding: 0.5rem 0 1rem; }
 .form { white-space: pre-wrap; font-size: 17px; }
+.letters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; padding: 0.2rem 0; border-top: 1px solid var(--soft); }
+.letters .no { flex: none; width: 2.2rem; font-weight: 600; }
+.letters .letter { flex: 1 0 48px; max-width: 5rem; margin: 0; padding: 0.4rem; text-align: center; }
+.letters .letter[aria-pressed='true'] { background: var(--accent); color: var(--accent-fg); }
+.stay { position: sticky; bottom: 5rem; }

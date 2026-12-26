@@ -1,6 +1,6 @@
 import { say, setFact } from '../../rules/practice/act'
 import { stockOf, type Outcome } from '../../rules/practice/stock'
-import { letter, REASONS, type AnswerRec, type SetRec } from '../../rules/practice/types'
+import { letter, REASONS, type AnswerRec } from '../../rules/practice/types'
 import { useApp } from '../context'
 import { Button } from '../ui'
 import { PassageAgain } from './Passage'
@@ -26,7 +26,7 @@ export function WrongQuestion({ item, onDone }: { item: string; onDone?: () => v
 }
 
 /** A question that's been marked: their answer, the right one, WHY, its source and its label. */
-export function AnswerCard({ a, outcome, title }: { set: SetRec; a: AnswerRec; outcome: Outcome; title: string }) {
+export function AnswerCard({ a, outcome, title }: { a: AnswerRec; outcome: Outcome; title: string }) {
   const app = useApp()
   const stock = stockOf(app.world)
   const item = stock.item(a.item)

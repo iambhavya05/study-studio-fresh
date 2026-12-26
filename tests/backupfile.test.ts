@@ -51,6 +51,7 @@ async function whole(): Promise<Backup> {
 
 type Loose = Record<string, unknown>
 const first = (b: Backup, t: string) => b.records.find((r) => r.t === t) as unknown as Loose
+const asked = (b: Backup) => b.records.find((r) => r.t === 'item' && !r.write) as unknown as Loose
 const setting = (b: Backup, key: string) => b.settings.find((r) => r.key === key) as { key: string; value: Loose }
 
 describe('a backup file with something missing', () => {
@@ -74,8 +75,8 @@ describe('a backup file with something missing', () => {
       'a subject that marks point to': (b) => { const id = first(b, 'mark').subject; b.records = b.records.filter((r) => r.id !== id) },
       'an objective that subjects are part of': (b) => { b.records = b.records.filter((r) => r.t !== 'objective') },
       'a mark that a session points to': (b) => { b.records = b.records.filter((r) => r.t !== 'mark') },
-      'a question with no answer': (b) => { delete first(b, 'item').answer },
-      'a question with one option': (b) => { first(b, 'item').options = ['x'] },
+      'a question with no answer': (b) => { delete asked(b).answer },
+      'a question with one option': (b) => { asked(b).options = ['x'] },
       'the passage of a question': (b) => { b.records = b.records.filter((r) => r.t !== 'passage') },
       'a set with no way': (b) => { delete first(b, 'set').way },
       'the set of an answer': (b) => { b.records = b.records.filter((r) => r.t !== 'set') },

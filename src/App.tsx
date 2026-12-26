@@ -7,6 +7,7 @@ import { syncPacks } from './rules/apply'
 import { dayOf } from './rules/days'
 import type { Kinds, Pack, World } from './rules/types'
 import { MapScreen } from './screens/MapScreen'
+import { Mistakes } from './screens/Mistakes'
 import { Practice } from './screens/practice/Practice'
 import { SetScreen } from './screens/practice/SetScreen'
 import { SubjectScreen } from './screens/SubjectScreen'
@@ -130,12 +131,14 @@ export function App({ packs, kinds, clock = realClock, dbName, updateReady = fal
           {route.screen === 'subject' && subjectOk ? <SubjectScreen key={route.subject} id={route.subject} /> : null}
           {route.screen === 'practice' ? <Practice key={route.objective ?? ''} objective={route.objective} view={route.view} /> : null}
           {route.screen === 'set' ? <SetScreen key={route.set} id={route.set} /> : null}
+          {route.screen === 'mistakes' ? <Mistakes /> : null}
           {route.screen === 'today' || (route.screen === 'subject' && !subjectOk) ? <Today setup={route.screen === 'today' ? route.setup : undefined} /> : null}
         </main>
         <nav className="bar" aria-label="Screens">
           <button type="button" aria-current={route.screen === 'today' ? 'page' : undefined} onClick={() => go({ screen: 'today' })}>Today</button>
           <button type="button" aria-current={route.screen === 'map' ? 'page' : undefined} onClick={() => go({ screen: 'map' })}>Map</button>
           <button type="button" aria-current={route.screen === 'practice' || route.screen === 'set' ? 'page' : undefined} onClick={() => go({ screen: 'practice' })}>Practice</button>
+          <button type="button" aria-current={route.screen === 'mistakes' ? 'page' : undefined} onClick={() => go({ screen: 'mistakes' })}>Mistakes</button>
         </nav>
       </div>
     </AppContext.Provider>

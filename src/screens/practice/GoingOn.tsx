@@ -24,7 +24,7 @@ export function GoingOn({ objective, main }: { objective: ObjectiveRec; main: bo
       <ul className="plainlist">
         {list.map(({ set, needReason }, i) => (
           <li key={set.id}>
-            <p>{needReason ? `${title(set)}. ${reasonLine(needReason)}.` : `${title(set)}.`}</p>
+            <p>{set.stage === 'key' ? `${title(set)}. It needs its key.` : needReason ? `${title(set)}. ${reasonLine(needReason)}.` : `${title(set)}.`}</p>
             <Button main={main && i === 0} label={list.length > 1 ? `Carry on, ${title(set)}` : undefined} onClick={() => app.go({ screen: 'set', set: set.id })}>Carry on</Button>
           </li>
         ))}

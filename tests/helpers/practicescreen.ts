@@ -56,12 +56,18 @@ export async function examWith(db: string, pack: Pack, count: number, subject: s
   return s
 }
 
+/** Taps one element, found by the test itself. */
+export async function press(b: Element | undefined | null): Promise<void> {
+  if (!b) throw new Error('Nothing to tap')
+  await act(async () => { (b as HTMLElement).click() })
+  await settle()
+}
+
 /** Taps one set of one part, on Practice. */
 export async function tapSet(s: Screen, part: string, set: string): Promise<void> {
   const b = [...s.el.querySelectorAll(`section[aria-label="${part}"] button`)].find((x) => x.textContent === set)
   if (!b) throw new Error(`No "${set}" under "${part}"`)
-  await act(async () => { (b as HTMLElement).click() })
-  await settle()
+  await press(b)
 }
 
 /** Starts a set from Practice. */

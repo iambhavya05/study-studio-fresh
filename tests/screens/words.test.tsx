@@ -209,6 +209,10 @@ describe('the page itself', () => {
     expect(/^button\s*\{([^}]*)\}/m.exec(read('src/styles.css'))?.[1] ?? '').toMatch(/overflow-wrap:\s*break-word/)
   })
 
+  it('keeps each word of the bar at the bottom whole, with four screens in it', () => {
+    expect(/\.bar button\s*\{([^}]*)\}/.exec(read('src/styles.css'))?.[1] ?? '').toMatch(/white-space:\s*nowrap/)
+  })
+
   it('says it is opening before the app itself has arrived, for a slow first load', () => {
     expect(read('index.html')).toMatch(/<div id="root">\s*<p[^>]*>Opening your study map\.<\/p>\s*<\/div>/)
   })
