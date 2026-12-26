@@ -16,7 +16,15 @@ A study app for anyone learning anything, used mostly on a phone. Its first job 
 
 ## Packages
 
-react, react-dom and idb, and pdfjs-dist once Task 2 needs it. For building and testing: typescript, vite, @vitejs/plugin-react, vite-plugin-pwa, @vite-pwa/assets-generator, vitest, jsdom, fake-indexeddb, the @testing-library packages and type packages. Ask before adding any other.
+react and react-dom, and pdfjs-dist once Task 2 needs it. For building and testing: typescript, vite, @vitejs/plugin-react, vite-plugin-pwa, @vite-pwa/assets-generator, vitest, happy-dom, fake-indexeddb and type packages, at the versions in package.json. GitHub writes package-lock.json, so never write that one. Ask before adding any other.
+
+## Where to work
+
+- Write the app in this workspace. It has no internet, so reach the repository, study-studio-fresh, with the GitHub plugin.
+- TypeScript, Vite, React and happy-dom are already here, in /opt/appbuilder/templates/v1/node_modules, and bun is in /usr/local/lib/node_modules. Use them only as tools, linked from outside the project. Take none of that template's own files, settings or packages.
+- Before each push, run the type check, a build and the tests here, with vitest pointed at bun:test by a file outside the project. Keep files under about 250 lines, because a fix sends the whole file again.
+- Push each finished step to the task's own branch, made from main, and open a pull request. GitHub installs the real packages, runs `npm run check` and puts the result in a comment there after about 90 seconds. Read it, fix the cause and push again. Never remove, skip or weaken a test to make it pass.
+- Write to no other branch, and never merge.
 
 ## Words
 
@@ -74,9 +82,9 @@ src/packs, src/data (wording and samples), src/rules (plain functions with no Re
 ## Finishing
 
 - Do the steps in order. Finish a step and its tests before you start the next.
-- `npm run check` runs the type check, every test and the build. It must pass before you finish.
+- `npm run check` runs the type check, every test and the build. It must pass on GitHub before you finish.
 - If you can't finish, stop at the end of a step with everything passing, and say which step comes next. Leave no half-built step, skipped test or placeholder.
 - If the code disagrees with an example in the task, the code is wrong. If you think the example is wrong, leave it as it is and say so.
 - Build nothing listed under "Not in this task".
-- Then give the person the whole project as one file to download, study-studio.zip, with the .github folder and without node_modules, dist and .git. If you can't, say so.
+- Leave the finished work on its branch, in an open pull request.
 - Under the heading "Report", say in plain words what works now, what you tested, what isn't done, and anything the person has to do.

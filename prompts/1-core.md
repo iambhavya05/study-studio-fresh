@@ -10,7 +10,7 @@ The data is already here, so read it first and leave it as it is: src/data/kinds
 
 - Vite, React and TypeScript with strict on. No router package: the screen comes from the part of the address after #.
 - `npm run check` runs the type check, the tests and the build.
-- Two GitHub workflows. One runs `npm run check` on every pull request. The other runs it on main, then publishes the build to GitHub Pages. Take the base path from the repository's name, so the app works at https://OWNER.github.io/REPOSITORY/. On a computer the base is /. If you aren't allowed to add workflow files, put their text in the report and say in plain steps how to add them by hand.
+- Two GitHub workflows. check.yml is already here: it runs `npm run check` on every pull request and puts the result in a comment there. Leave it as it is. Write the other, publish.yml: it runs the check on main, then publishes the build to GitHub Pages. Take the base path from the repository's name, so the app works at https://OWNER.github.io/REPOSITORY/. On a computer the base is /.
 
 ## Step 2. The rules
 
