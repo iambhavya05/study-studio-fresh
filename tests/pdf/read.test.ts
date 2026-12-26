@@ -83,6 +83,17 @@ describe('reading a PDF', () => {
     book.close()
   })
 
+  it('Negligence saved as its own PDF has 12 pages, and its first has the words of page 21', async () => {
+    const book = await open(file(pdfOf(testBook())))
+    const small = await open(new Blob([(await book.take(21, 32)) as Uint8Array<ArrayBuffer>]))
+    expect(small.pages).toBe(12)
+    expect(await small.words(1)).toBe('Test book, sheet 21.\nMade-up words number 21, for trying things out.')
+    expect(await small.words(12)).toContain('Test book, sheet 32.')
+    expect(await ink(small, 6)).toBeGreaterThan(0.3)
+    book.close()
+    small.close()
+  })
+
   it('a page never takes more than 16 million pixels', () => {
     expect(sizeFor(1000, 1.5)).toEqual({ width: 1000, height: 1500 })
     for (const [width, shape] of [[90000, 1.41], [5000, 40], [12000, 0.1]]) {

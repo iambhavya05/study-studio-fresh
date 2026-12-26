@@ -143,3 +143,30 @@ figcaption p { margin: 0.2rem 0; }
 .picture img { display: block; max-width: 100%; height: auto; border-radius: 0.45rem; }
 .picture.wide { max-width: none; width: 100%; }
 .picture.wide img { width: 100%; }
+
+/* The split of a book */
+.splitrow { border-top: 2px solid var(--soft); padding: 0.75rem 0; }
+.splitrow.off .grow, .splitrow.off .twopages { color: var(--muted); }
+.splithead { display: flex; align-items: flex-end; gap: 0.5rem; }
+.splithead .grow { flex: 1; min-width: 0; }
+.splithead .box { margin: 0; }
+.twopages { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.pagebox { margin: 0.5rem 0; }
+.inline input { display: inline-block; width: 6rem; }
+.page { position: relative; margin: 0.3rem 0; background: #ffffff; border: 0 solid var(--soft); overflow: hidden; }
+.page canvas { display: block; width: 100%; height: 100%; }
+.page > [role='img'] { width: 100%; height: 100%; }
+.page > [role='alert'] { position: absolute; inset: 0; margin: 0; padding: 1rem; color: #1d2328; }
+
+/* Reading a piece */
+.sheet { overflow-x: auto; margin: 0 -1rem; touch-action: pan-x pan-y; }
+.goto { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
+.goto .box { margin: 0; flex: 1 1 8rem; }
+.goto p { flex-basis: 100%; }
+.cutpage { position: relative; touch-action: none; user-select: none; }
+.cutbox { position: absolute; margin: 0; padding: 0; min-width: 0; min-height: 0; border: 3px solid #b0471e; border-radius: 0; background: rgb(176 71 30 / 12%); touch-action: none; cursor: move; }
+.cutcorner { position: absolute; margin: -24px 0 0 -24px; min-width: 48px; min-height: 48px; padding: 0; border: 3px solid #b0471e; border-radius: 50%; background: rgb(255 255 255 / 70%); touch-action: none; cursor: nwse-resize; }
+.ended { border-left: 4px solid var(--accent); padding-left: 0.75rem; }
+.cutdrawn { display: block; width: 100%; }
+.picture:has(.cutdrawn) { width: 14rem; }
+.picture.wide:has(.cutdrawn) { width: 100%; }

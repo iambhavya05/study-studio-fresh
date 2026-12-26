@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { booksOf } from '../../rules/books'
 import { useApp } from '../context'
 import { FileRow } from './FileRow'
@@ -11,7 +11,11 @@ export function BooksList() {
   const add = useAddFile()
   const [open, setOpen] = useState('')
   const [said, setSaid] = useState('')
+  const [adding, setAdding] = useState('')
   const books = booksOf(app.world)
+  // Once a new PDF has opened, its split comes next.
+  const pages = adding ? books.file(adding)?.pages : undefined
+  useEffect(() => { if (pages) app.go({ screen: 'map', split: adding }) }, [pages]) // eslint-disable-line react-hooks/exhaustive-deps
   const show = (id: string) => {
     setOpen(id)
     setTimeout(() => document.getElementById(`file-${id}`)?.scrollIntoView?.({ block: 'center' }), 0)
@@ -29,6 +33,7 @@ export function BooksList() {
         if ('why' in r) return setSaid(r.why)
         if (r.how === 'here') setSaid('You already have this one.')
         if (r.how !== 'back') show(r.file)
+        if (r.how === 'new') setAdding(r.file)
       }} />
     </section>
   )

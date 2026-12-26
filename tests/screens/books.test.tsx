@@ -13,6 +13,7 @@ import { lighthouse } from '../helpers/world'
 let n = 0
 const db = () => `screens-books-${++n}`
 const BOOKS = 'Books and files'
+const LEAVE = 'Back to books and files'
 const STAYS = 'Stays on this device. Never uploaded, and not in the backup, so keep the original.'
 
 async function started(name = db()): Promise<Screen> {
@@ -20,6 +21,11 @@ async function started(name = db()): Promise<Screen> {
   await s.tapStarting("Lighthouse Keeper's Certificate")
   await s.tap('Map')
   return s
+}
+/** A new PDF opens its split. This leaves that for later. */
+async function addBook(s: Screen, file: File): Promise<void> {
+  await choose(s, 'Add a PDF', file)
+  if (s.has(LEAVE)) await s.tap(LEAVE)
 }
 async function kept(name: string): Promise<{ world: World; files: string[] }> {
   const s = await Store.open(() => new Date(), name)
@@ -38,6 +44,8 @@ describe('books and files on the real screens', () => {
     expect(s.text()).toContain(STAYS)
     const book = pdfFile(testBook())
     await choose(s, 'Add a PDF', book)
+    expect(s.text()).toContain('Where does each piece start?')
+    await s.tap(LEAVE)
     expect(rowText(s, 'Test book')).toMatch(/\d+ KB, 60 pages/)
     await choose(s, 'Add a PDF', pdfFile(testBook(), 'Another name.pdf'))
     expect(s.text()).toContain('You already have this one.')
@@ -52,7 +60,7 @@ describe('books and files on the real screens', () => {
   it('on a subject it becomes one piece there, even if it was kept already, and theory has not started', async () => {
     const name = db()
     const s = await started(name)
-    await choose(s, 'Add a PDF', pdfFile(testBook()))
+    await addBook(s, pdfFile(testBook()))
     await s.tap('Fog')
     for (let i = 0; i < 2; i++) await choose(s, 'Add a PDF', pdfFile(testBook()))
     expect(s.text()).toContain('Test book. From Test book, pages i to 52.')
@@ -118,6 +126,8 @@ describe('books and files on the real screens', () => {
     expect(s.text()).toContain("That password didn't open it.")
     await s.type('Password for Locked', 'open sesame')
     await s.tap('Open it')
+    expect(s.text()).toContain('Where does each piece start?')
+    await s.tap(LEAVE)
     expect(rowText(s, 'Locked')).toContain('12 pages')
     await s.tap('Fog')
     await choose(s, 'Add a PDF', pdfFile(locked, 'Locked.pdf'))
@@ -175,7 +185,7 @@ describe('books and files on the real screens', () => {
     expect(backup).not.toContain('sheet 21')
 
     const t = await started(two)
-    await choose(t, 'Add a PDF', pdfFile(testBook(20), 'Only here.pdf'))
+    await addBook(t, pdfFile(testBook(20), 'Only here.pdf'))
     await t.tap('Today')
     await t.tap('Restore a backup')
     const input = t.el.querySelector('.restore input[type="file"]') as HTMLInputElement
@@ -187,7 +197,7 @@ describe('books and files on the real screens', () => {
     expect(rowText(t, 'Test book')).toContain("Test book isn't on this device. Add it again here.")
     expect(rowText(t, 'Test book')).toContain('1 piece, theory done on 0')
     // A different one doesn't bring it back. The same one does, and that's all it does.
-    await choose(t, 'Add a PDF', pdfFile(testBook(30), 'Test book.pdf'))
+    await addBook(t, pdfFile(testBook(30), 'Test book.pdf'))
     expect([...t.el.querySelectorAll('.file')].filter((f) => f.textContent?.includes("isn't on this device")).length).toBe(2)
     await choose(t, 'Add a PDF', pdfFile(testBook(), 'Under another name.pdf'))
     expect(t.text()).not.toContain('You already have this one.')

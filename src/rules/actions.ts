@@ -1,4 +1,5 @@
 import { change } from './draft'
+import { booksOf } from './books'
 import { indexOf } from './index'
 import { kindOf } from './objectives'
 import { questionFor } from './serve'
@@ -103,7 +104,7 @@ export function dropTyped(world: World, boxes: string): World {
 export const isTyped = (world: World, boxes: string): boolean =>
   Object.keys(world.settings.typed ?? {}).some((box) => box.startsWith(boxes))
 
-/** Opens a session, or finds the open one. It opens at Read if the subject has no mark and the kind reads first or there are notes or links. */
+/** Opens a session, or finds the open one. It opens at Read if the subject has no mark and the kind reads first or there are notes, links, pages or pictures. */
 export function openSession(world: World, newId: NewId, ctx: Ctx, subject: string, readFirst = false): { world: World; session: string } {
   const ix = indexOf(world)
   const open = ix.session(subject)
@@ -111,6 +112,7 @@ export function openSession(world: World, newId: NewId, ctx: Ctx, subject: strin
   const q = questionFor(world, ctx, subject)
   const kind = kindOf(ctx.kinds, q.objective?.kind)
   const notes = Boolean(ix.note(subject)?.text.trim()) || ix.aiNotes(subject).length > 0 || ix.links(subject).length > 0
+    || booksOf(world).piecesOn(subject).length > 0 || booksOf(world).picturesOn(subject).length > 0
   const read = readFirst || (ix.marks(subject).length === 0 && (kind.readFirst || notes))
   let id = ''
   let next = change(world, newId, (d) => {

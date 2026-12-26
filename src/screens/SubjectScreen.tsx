@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AddText } from '../parts/AddText'
 import { Pages } from '../parts/books/Pages'
+import { Reader } from '../parts/books/Reader'
 import { useApp, useIsTyped, useTyped } from '../parts/context'
 import { NotesPanel } from '../parts/Notes'
 import { TickAll } from '../parts/Outline'
@@ -13,9 +14,9 @@ import { returnsOf } from '../rules/practice/returns'
 import { rowCounts, THEORY_WORDS, viewOf, type Theory } from '../rules/progress'
 import { returnState, stateLabel } from '../rules/returns'
 import { questionFor, serveLine, serves, whyOf } from '../rules/serve'
-import { Session } from './Session'
+import { Session, SessionTime } from './Session'
 
-export function SubjectScreen({ id }: { id: string }) {
+export function SubjectScreen({ id, read }: { id: string; read?: string }) {
   const app = useApp()
   const { world, ctx } = app
   const ix = indexOf(world)
@@ -74,8 +75,13 @@ export function SubjectScreen({ id }: { id: string }) {
   const uniq = (list: string[]) => [...new Set(list)]
   const by = (type: string, dir: 'up' | 'down') => uniq((dir === 'up' ? ix.from(id) : ix.to(id)).filter((c) => c.type === type).map((c) => (dir === 'up' ? c.to : c.from)))
 
+  // A session that's over doesn't go on while a piece is being read.
+  const time = active && !(read && step === 'after') ? <SessionTime key="time" id={active} /> : null
+  if (read) return <>{time}<Reader piece={read} back={`Back to ${ix.name(id)}`} onBack={() => app.go({ screen: 'subject', subject: id })} /></>
+
   return (
     <>
+      {time}
       <Button small onClick={() => app.go(o ? { screen: 'map', objective: o.id } : { screen: 'today' })}>Back to my objective</Button>
       <h1>{ix.name(id)}</h1>
       {others.length ? <p>{`Also called: ${others.join(', ')}`}</p> : null}

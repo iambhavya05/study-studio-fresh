@@ -5,6 +5,8 @@ import { openBook } from './parts/pdf/open'
 import { Shelf } from './parts/pdf/shelf'
 import { readRoute, routeHash, type Route } from './parts/route'
 import { useSetClock } from './parts/useSetClock'
+import { Reader } from './parts/books/Reader'
+import { Split } from './parts/books/split/Split'
 import { Trouble, type AppTrouble } from './parts/Trouble'
 import { syncPacks } from './rules/apply'
 import { listKept } from './rules/books/files'
@@ -137,8 +139,10 @@ export function App({ packs, kinds, clock = realClock, dbName, updateReady = fal
       <div className="app">
         <main>
           <Trouble trouble={trouble} onTry={tryAgain} />
-          {route.screen === 'map' ? <MapScreen objective={route.objective} /> : null}
-          {route.screen === 'subject' && subjectOk ? <SubjectScreen key={route.subject} id={route.subject} /> : null}
+          {route.screen === 'map' && route.split ? <Split key={route.split} file={route.split} />
+            : route.screen === 'map' && route.read ? <Reader key={route.read} piece={route.read} back="Back to books and files" onBack={() => go({ screen: 'map' })} />
+            : route.screen === 'map' ? <MapScreen objective={route.objective} /> : null}
+          {route.screen === 'subject' && subjectOk ? <SubjectScreen key={route.subject} id={route.subject} read={route.read} /> : null}
           {route.screen === 'practice' ? <Practice key={route.objective ?? ''} objective={route.objective} view={route.view} /> : null}
           {route.screen === 'set' ? <SetScreen key={route.set} id={route.set} /> : null}
           {route.screen === 'mistakes' ? <Mistakes /> : null}

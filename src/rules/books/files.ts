@@ -1,4 +1,4 @@
-import { startTheory } from '../actions'
+import { dropTyped, startTheory } from '../actions'
 import type { NewId } from '../apply'
 import { change, type Draft } from '../draft'
 import { indexOf } from '../index'
@@ -40,6 +40,12 @@ export function renameFile(world: World, newId: NewId, file: string, text: strin
   })
 }
 
+/** Another file takes the place of this one. Its name, its pieces, the places and the pictures stay. */
+export function swapFile(world: World, newId: NewId, file: string, info: FileInfo, pages?: number, labels?: string[]): World {
+  const f = booksOf(world).file(file)
+  return f ? change(world, newId, (d) => { d.set<FileRec>({ ...f, ...infoOf(info), pages, labels }) }) : world
+}
+
 /** Takes a piece out, with its place and the days it was read. */
 export function dropPiece(d: Draft, world: World, piece: string): void {
   const ix = indexOf(world)
@@ -51,7 +57,9 @@ export function dropPiece(d: Draft, world: World, piece: string): void {
 export function removeFile(world: World, newId: NewId, file: string): World {
   const ix = indexOf(world)
   const books = booksOf(world)
-  return change(world, newId, (d) => {
+  // What was half typed about it goes too.
+  const next = ['split', 'contents', 'file'].reduce((w, box) => dropTyped(w, `${box}/${file}`), world)
+  return change(next, newId, (d) => {
     for (const p of books.pieces(file)) dropPiece(d, world, p.id)
     for (const r of [...books.picturesFrom(file), ...ix.all('filename'), ...ix.all('printed')]) if (r.file === file) d.remove(r.id)
     d.remove(file)

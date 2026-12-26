@@ -1,7 +1,11 @@
+import type { FileInfo } from '../../rules/books/types'
 import { type Book, NeedsPassword, type OpenBook } from './book'
 
 /** This file isn't kept on this device. */
 export class NotHere extends Error {}
+
+/** A file that's going to take the place of another one. */
+export interface Swap { file: string; info: FileInfo; blob: Blob; book: Book; labels?: string[] }
 
 interface Open { book: Promise<Book>; users: number }
 
@@ -12,6 +16,8 @@ interface Open { book: Promise<Book>; users: number }
 export class Shelf {
   private readonly open = new Map<string, Open>()
   private readonly passwords = new Map<string, string>()
+  /** A better scan or a new edition that waits for its split to be saved. The old file stays until then. */
+  waiting?: Swap
   constructor(private readonly file: (print: string) => Promise<Blob | undefined>, private readonly openBook: OpenBook) {}
 
   /** Opens a file, or finds it open. Each use ends with letGo. */
@@ -43,6 +49,12 @@ export class Shelf {
   /** Remembers a password until the app is closed. */
   unlock(print: string, password: string): void {
     this.passwords.set(print, password)
+  }
+
+  /** Forgets a file that was going to take another one's place. */
+  forget(): void {
+    this.waiting?.book.close()
+    this.waiting = undefined
   }
 
   /** Opens a file that isn't kept yet, such as a better scan. The one who asks closes it. */

@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { AddText } from '../parts/AddText'
+import { Pages } from '../parts/books/Pages'
 import { useApp } from '../parts/context'
 import { AiHelp, hasNotes, NotesPanel } from '../parts/Notes'
 import { SessionQuestions } from '../parts/practice/SessionQuestions'
 import { Box, Button, Tick } from '../parts/ui'
 import { useSeconds } from '../parts/useSeconds'
 import { changeMark, markSession, toggleDone, updateSession } from '../rules/actions'
+import { booksOf } from '../rules/books'
 import { addDays, showDay } from '../rules/days'
 import { underKeepReturning } from '../rules/graph'
 import { indexOf } from '../rules/index'
@@ -17,7 +19,17 @@ import type { MarkRec, MarkWord, SessionRec } from '../rules/types'
 
 const MARKS: MarkWord[] = ['yes', 'partly', 'notyet']
 
-/** A session, one step at a time: Read, Try, Look, then the mark. */
+/** Reading a piece is part of the session it was opened from, so its time counts there too. */
+export function SessionTime({ id }: { id: string }) {
+  const app = useApp()
+  useSeconds(id, (seconds) => app.update((w, nid) => {
+    const cur = w.records[id]
+    return cur?.t === 'session' ? updateSession(w, nid, id, { seconds: cur.seconds + seconds }) : w
+  }))
+  return null
+}
+
+/** A session, one step at a time: Read, Try, Look, then the mark. Its time is kept by SessionTime, beside it. */
 export function Session({ id }: { id: string }) {
   const app = useApp()
   const { world, ctx } = app
@@ -29,11 +41,6 @@ export function Session({ id }: { id: string }) {
   const kr = underKeepReturning(world, ctx.packs)
   const [breaking, setBreaking] = useState(false)
   const [changing, setChanging] = useState(false)
-
-  useSeconds(id, (seconds) => app.update((w, nid) => {
-    const cur = w.records[id]
-    return cur?.t === 'session' ? updateSession(w, nid, id, { seconds: cur.seconds + seconds }) : w
-  }))
 
   if (!s) return null
   const set = (patch: Partial<SessionRec>) => app.update((w, nid) => updateSession(w, nid, id, patch, ctx.today))
@@ -48,6 +55,7 @@ export function Session({ id }: { id: string }) {
     return (
       <section className="session" aria-label="Read">
         <h2>Read</h2>
+        <Pages subject={s.subject} />
         <NotesPanel subject={s.subject} />
         <AiHelp subject={s.subject} objective={o} />
         {theoryTick}
@@ -73,7 +81,7 @@ export function Session({ id }: { id: string }) {
 
   if (s.step === 'look') {
     const ownReturn = s.uses === 'OWN QUESTION' && Boolean(ix.ownQuestion(s.subject)) && returning
-    const noted = hasNotes(world, s.subject)
+    const noted = hasNotes(world, s.subject) || booksOf(world).picturesOn(s.subject).length > 0
     return (
       <section className="session" aria-label="Look">
         <h2>Look</h2>
@@ -81,6 +89,7 @@ export function Session({ id }: { id: string }) {
         <p className="written">{s.written.trim() || 'Nothing written here.'}</p>
         {noted ? null : <p>No notes yet. Check it in your book or on a page you trust, and keep the main points here.</p>}
         <AiHelp subject={s.subject} objective={o} button={!noted} />
+        <Pages subject={s.subject} />
         <NotesPanel subject={s.subject} />
         {kind.line ? <Box label={kind.line} value={s.line} onChange={(v) => set({ line: v })} lines={2} /> : null}
         {ownReturn ? <Box label="Your next question" value={s.nextQuestion} onChange={(v) => set({ nextQuestion: v })} lines={2} /> : null}

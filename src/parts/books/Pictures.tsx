@@ -3,7 +3,9 @@ import { booksOf, fromLine } from '../../rules/books'
 import { pictureOnSubject, removePicture } from '../../rules/books/files'
 import type { PictureRec } from '../../rules/books/types'
 import { useApp } from '../context'
+import { useBook } from '../pdf/useBook'
 import { Button, Confirm } from '../ui'
+import { PageCanvas, useWidth } from './PageCanvas'
 import { PickFile } from './PickFile'
 import { useAddFile } from './useAddFile'
 
@@ -41,6 +43,22 @@ function Whole({ picture, name }: { picture: PictureRec; name: string }) {
   )
 }
 
+/** A box cut from a page, drawn from the file each time, so that it stays sharp. If the file or the page isn't here, only the words under it show. */
+function Cut({ picture, name }: { picture: PictureRec; name: string }) {
+  const file = booksOf(useApp().world).file(picture.file)
+  const [wide, setWide] = useState(false)
+  const [ref, width] = useWidth<HTMLSpanElement>()
+  const now = useBook(file)
+  if (now.is === 'locked') return <p className="status">Its file needs its password. Open it on the Map.</p>
+  const book = now.is === 'open' ? now.book : undefined
+  if (now.is === 'not here' || now.is === 'broken' || !picture.page || (book && picture.page > book.pages)) return null
+  return (
+    <button type="button" className={wide ? 'picture wide' : 'picture'} aria-pressed={wide} aria-label={`${name}: ${wide ? 'smaller' : 'as wide as the screen'}`} onClick={() => setWide(!wide)}>
+      <span ref={ref} className="cutdrawn">{book ? <PageCanvas book={book} page={picture.page} part={picture.box} width={width} label={name} /> : 'Opening it.'}</span>
+    </button>
+  )
+}
+
 /** One picture under the notes, with its caption and where it's from. */
 function Picture({ picture }: { picture: PictureRec }) {
   const app = useApp()
@@ -51,7 +69,7 @@ function Picture({ picture }: { picture: PictureRec }) {
   return (
     <li>
       <figure>
-        {picture.page === undefined ? <Whole picture={picture} name={name} /> : null}
+        {picture.page === undefined ? <Whole picture={picture} name={name} /> : <Cut picture={picture} name={name} />}
         <figcaption>
           {picture.caption ? <p>{picture.caption}</p> : null}
           <p className="source">{from}</p>

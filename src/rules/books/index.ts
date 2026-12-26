@@ -79,8 +79,9 @@ export function printedPage(books: Books, file: string, page: number): string | 
 
 const shown = (books: Books, file: string, page: number) => printedPage(books, file, page) ?? String(page)
 
-/** "From Test book, page 20", or "pages 13 to 24", by the printed numbers if there are any. */
-export function fromLine(books: Books, file: string, first: number, last = first): string {
-  const from = `From ${books.name(file)}, `
-  return first === last ? `${from}page ${shown(books, file, first)}` : `${from}pages ${shown(books, file, first)} to ${shown(books, file, last)}`
-}
+/** "page 20" or "pages 13 to 24", by the printed numbers if there are any. */
+export const pagesLine = (books: Books, file: string, first: number, last = first): string =>
+  (first === last ? `page ${shown(books, file, first)}` : `pages ${shown(books, file, first)} to ${shown(books, file, last)}`)
+
+/** "From Test book, page 20" */
+export const fromLine = (books: Books, file: string, first: number, last = first): string => `From ${books.name(file)}, ${pagesLine(books, file, first, last)}`
