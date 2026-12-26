@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { App } from '../../src/App'
+import { App, type AppProps } from '../../src/App'
 import type { Pack } from '../../src/rules/types'
 import { kinds } from './world'
 
@@ -35,13 +35,13 @@ function field(el: HTMLElement, label: string): HTMLInputElement | HTMLTextAreaE
   return target as HTMLInputElement | HTMLTextAreaElement
 }
 
-export async function mount(dbName: string, packs: Pack[], hash = ''): Promise<Screen> {
+export async function mount(dbName: string, packs: Pack[], hash = '', extra: Partial<AppProps> = {}): Promise<Screen> {
   window.location.hash = hash
   const el = document.createElement('div')
   document.body.appendChild(el)
   let root: Root | null = createRoot(el)
   const now = () => clock.now
-  await act(async () => { root?.render(<App packs={packs} kinds={kinds} clock={now} dbName={dbName} />) })
+  await act(async () => { root?.render(<App packs={packs} kinds={kinds} clock={now} dbName={dbName} {...extra} />) })
   for (let i = 0; i < 100 && el.textContent?.includes('Opening your study map.'); i++) await settle(1)
   await settle()
   const click = async (b: Element) => {
