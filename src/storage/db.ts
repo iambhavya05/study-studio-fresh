@@ -19,7 +19,7 @@ const UPGRADES: ((db: IDBDatabase) => void)[] = [
   // 2: practice. Its questions, sets and answers are new kinds of record on the same shelves, so nothing moves.
   // The number makes a window with the app from before let go, because it doesn't know these kinds.
   () => undefined,
-  // 3: books. files keeps each PDF and picture whole, under its fingerprint. A backup and a restore leave them alone.
+  // 3: books, with words for later and suggested subjects. files keeps each PDF and picture whole, under its fingerprint. A backup and a restore leave them alone.
   (db) => { db.createObjectStore('files', { keyPath: 'print' }) },
 ]
 export const DB_VERSION = UPGRADES.length

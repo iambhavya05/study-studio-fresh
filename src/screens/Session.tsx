@@ -8,6 +8,7 @@ import { Box, Button, Tick } from '../parts/ui'
 import { useSeconds } from '../parts/useSeconds'
 import { changeMark, markSession, toggleDone, updateSession } from '../rules/actions'
 import { booksOf } from '../rules/books'
+import { cameFrom } from '../rules/connect'
 import { addDays, showDay } from '../rules/days'
 import { underKeepReturning } from '../rules/graph'
 import { indexOf } from '../rules/index'
@@ -105,11 +106,14 @@ export function Session({ id }: { id: string }) {
   const st = returnState(returnsOf(world, s.subject), kr.has(s.subject))
   const said = st.finished ? "Finished. It won't come back by itself."
     : st.due === addDays(ctx.today, 1) ? `Comes back tomorrow, ${showDay(st.due)}.` : `Comes back on ${showDay(st.due ?? ctx.today)}.`
+  // A side trip leads back to where it left.
+  const from = cameFrom(world, s.subject)
   const mark = s.mark ? (world.records[s.mark] as MarkRec | undefined) : undefined
   return (
     <section className="session" aria-label="Marked">
       <p role="status">{said}</p>
-      <Button main onClick={() => app.go({ screen: 'today' })}>Back to Today</Button>
+      {from ? <Button main onClick={() => app.go({ screen: 'subject', subject: from })}>{`Back to ${ix.name(from)}`}</Button> : null}
+      <Button main={!from} onClick={() => app.go({ screen: 'today' })}>Back to Today</Button>
       {breaking ? <AddText target={s.subject} label="Break this down" onDone={() => setBreaking(false)} /> : <Button onClick={() => setBreaking(true)}>Break this down</Button>}
       {mark && !changing ? <Button onClick={() => setChanging(true)}>Change my mark</Button> : null}
       {mark && changing ? (

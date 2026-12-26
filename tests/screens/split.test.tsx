@@ -1,11 +1,14 @@
+import { act } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { booksOf } from '../../src/rules/books'
+import { change } from '../../src/rules/draft'
 import { indexOf } from '../../src/rules/index'
+import { Store } from '../../src/storage/store'
 import { choose, drawn, mountBooks, pdfFile, rowText } from '../helpers/books'
 import { underTorts, withBookAdded, withSplit, worldOf } from '../helpers/map'
 import { testBook } from '../helpers/pdf'
 import { pick, press, wellMade } from '../helpers/practicescreen'
-import { clock, type Screen } from '../helpers/screen'
+import { clock, settle, type Screen } from '../helpers/screen'
 import { pieceNames } from '../helpers/torts'
 
 let n = 0
@@ -138,6 +141,20 @@ describe('the split of a book on the real screens', () => {
   })
 })
 
+/** Two pictures on Negligence, cut from pages 28 and 40, saved in another window. */
+async function cutTwo(name: string): Promise<void> {
+  const other = await Store.open(() => new Date(), name)
+  const w = other.world
+  const file = booksOf(w).files[0].id
+  const subject = indexOf(w).find('Negligence') as string
+  await other.save(change(w, other.newId, (d) => {
+    for (const page of [28, 40]) d.add({ t: 'picture', subject, file, page, box: [0.1, 0.1, 0.5, 0.5], caption: `On page ${page}` })
+  }))
+  other.close()
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  await settle(10)
+}
+
 describe('swapping the file', () => {
   beforeEach(() => { clock.now = new Date('2026-12-28T10:00:00+05:30') })
 
@@ -145,6 +162,7 @@ describe('swapping the file', () => {
     const name = db()
     const s = await withSplit(name)
     const print = booksOf(await worldOf(name)).files[0].print
+    await cutTwo(name)
     await s.tapLabel('Swap the file: Test book')
     await choose(s, 'Choose the new file', pdfFile(testBook(30), 'New scan.pdf'))
     expect(s.text()).toContain('This one has 30 pages. The old one had 60. Check where each piece starts.')
@@ -163,6 +181,12 @@ describe('swapping the file', () => {
     expect(s.text()).toContain('2 pieces saved.')
     await s.tap(LEAVE)
     expect(rowText(s, 'Test book')).toContain('30 pages')
+    // A picture cut from a page that's gone keeps its words. The other one is drawn.
+    drawn.length = 0
+    await s.tap('Negligence')
+    expect(s.text()).toContain('On page 40')
+    expect(s.text()).toContain('From Test book, page 40')
+    expect(drawn.map((d) => d.page)).toEqual([28])
     await s.unmount()
     expect(booksOf(await worldOf(name)).files[0].print).not.toBe(print)
   })
@@ -179,7 +203,6 @@ describe('swapping the file', () => {
     expect(s.text()).not.toContain('Choose the new file')
     expect(rowText(s, 'Test book')).toContain('4 pieces')
     await s.unmount()
-    const { Store } = await import('../../src/storage/store')
     const kept = await Store.open(() => new Date(), name)
     expect([...kept.kept.keys()]).toEqual([booksOf(kept.world).files[0].print])
     kept.close()

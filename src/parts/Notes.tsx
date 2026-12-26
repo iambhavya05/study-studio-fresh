@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { addAiNote, addLink, checkAiNote, dropTyped, setNotes, startTheory } from '../rules/actions'
 import { followAll, underKeepReturning, underOf } from '../rules/graph'
 import { indexOf } from '../rules/index'
@@ -7,6 +7,7 @@ import type { ObjectiveRec, Pack, World } from '../rules/types'
 import { Pictures } from './books/Pictures'
 import { useApp, useTyped } from './context'
 import { Box, Button } from './ui'
+import { useWords, type Text } from './words/TapText'
 
 /** A pack's web links on their subject and on everything under it, then the person's own links. */
 export function linksFor(world: World, packs: Pack[], subject: string): { url: string; title: string }[] {
@@ -96,22 +97,47 @@ function AddLink({ subject }: { subject: string }) {
   )
 }
 
+/** The notes: text until "Edit" is tapped, because any word of it can be opened. With nothing in them yet, the box is there at once. */
+function Notes({ subject, show }: { subject: string; show: (text: Text) => ReactNode }) {
+  const app = useApp()
+  const text = indexOf(app.world).note(subject)?.text ?? ''
+  const [editing, setEditing] = useState(!text.trim())
+  if (!editing && text.trim()) {
+    return (
+      <div className="mynotes" role="group" aria-label="Notes">
+        <h3>Notes</h3>
+        {show({ key: 'notes', text })}
+        <Button small label="Edit the notes" onClick={() => setEditing(true)}>Edit</Button>
+      </div>
+    )
+  }
+  return (
+    <>
+      <Box label="Notes" value={text} lines={6} onChange={(v) => { setEditing(true); app.update((w, id) => setNotes(w, id, subject, v, app.ctx.today)) }} />
+      {text.trim() ? <Button small onClick={() => setEditing(false)}>Done editing</Button> : null}
+    </>
+  )
+}
+
 /** Notes and links. Adding to the notes or opening a link gives the theory a start day. */
 export function NotesPanel({ subject, addLinks = false }: { subject: string; addLinks?: boolean }) {
   const app = useApp()
   const { world, ctx } = app
   const ix = indexOf(world)
   const links = linksFor(world, ctx.packs, subject)
+  const answers = ix.aiNotes(subject)
+  const { show, box } = useWords(subject, [{ key: 'notes', text: ix.note(subject)?.text ?? '' }, ...answers.map((n) => ({ key: n.id, text: n.text }))])
   return (
     <div className="notes">
-      <Box label="Notes" value={ix.note(subject)?.text ?? ''} lines={6} onChange={(v) => app.update((w, id) => setNotes(w, id, subject, v, ctx.today))} />
-      {ix.aiNotes(subject).map((n) => (
+      <Notes subject={subject} show={show} />
+      {answers.map((n) => (
         <div className="ainote" key={n.id}>
           <p className="ailabel">{n.checked ? 'From an AI. Checked by me.' : 'From an AI. Not checked.'}</p>
           {!n.checked ? <Button small onClick={() => app.update((w, id) => checkAiNote(w, id, n.id))}>I've checked this</Button> : null}
-          <p className="aitext">{n.text}</p>
+          {show({ key: n.id, text: n.text })}
         </div>
       ))}
+      {box}
       <Pictures subject={subject} />
       {links.length ? (
         <ul className="links">

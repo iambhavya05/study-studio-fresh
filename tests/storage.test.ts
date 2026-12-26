@@ -4,6 +4,7 @@ import {
 } from '../src/rules/actions'
 import { addFromText, pickExam, syncPacks } from '../src/rules/apply'
 import { indexOf } from '../src/rules/index'
+import { join } from '../src/rules/join'
 import { countsFor, theoryLine, tickable, viewOf } from '../src/rules/progress'
 import { addQuestions, removeItems } from '../src/rules/practice/add'
 import { choose, endSet, say, setFact, startSet } from '../src/rules/practice/act'
@@ -175,6 +176,17 @@ describe('storage', () => {
     expect(parseBackup(JSON.stringify(b)).ok).toBe(true)
   })
 
+  it('a subject that was joined to another keeps its names and the id of that one, and nothing else', async () => {
+    const s = await fresh()
+    await s.save(pickExam(s.world, s.newId, cuet, kinds).world)
+    await s.save(addFromText(s.world, s.newId, 'Sums\nAdding up', indexOf(s.world).all('objective')[0].id))
+    const [a, b] = [sid(s.world, 'Sums'), sid(s.world, 'Adding up')]
+    await s.save(join(s.world, s.newId, packs, a, b))
+    const gone = (await s.backup()).removed.find((r) => r.id === b)
+    expect([gone?.names, gone?.joinedTo, gone?.was]).toEqual([['Adding up'], a, 'subject'])
+    expect(s.world.joined).toBe(undefined)
+  })
+
   it('"Undo the restore" puts back what was here', async () => {
     const s = await fresh()
     await s.save(everything(s))
@@ -227,49 +239,5 @@ describe('storage', () => {
     w = { ...w, records: { ...w.records, [o.id]: own } }
     w = syncPacks(w, s.newId, [cuet])
     expect(indexOf(w).all('objective')[0].day).toBe('2026-03-20')
-  })
-})
-
-describe('keeping the data', () => {
-  it('asks the browser to keep the data after the first mark or theory day, once', async () => {
-    const { keepData } = await import('../src/storage/keep')
-    let calls = 0
-    const nav = navigator as unknown as { storage?: unknown }
-    const before = nav.storage
-    Object.defineProperty(navigator, 'storage', { value: { persist: async () => { calls++; return true } }, configurable: true })
-    const s = await fresh()
-    let w = pickExam(s.world, s.newId, cuet, kinds).world
-    w = keepData(w)
-    expect(calls).toBe(0)
-    w = toggleDone(w, s.newId, sid(w, 'Algebra'), MON)
-    w = keepData(w)
-    w = keepData(w)
-    expect(calls).toBe(1)
-    expect(w.settings.persistAsked).toBe(true)
-    Object.defineProperty(navigator, 'storage', { value: before, configurable: true })
-  })
-})
-
-describe('after a restore', () => {
-  it('asks the browser on this device to keep the data again, if there are marks or theory days', async () => {
-    const keep = await import('../src/storage/keep')
-    let calls = 0
-    const nav = navigator as unknown as { storage?: unknown }
-    const before = nav.storage
-    Object.defineProperty(navigator, 'storage', { value: { persist: async () => { calls++; return true } }, configurable: true })
-    const phone = await fresh()
-    let w = pickExam(phone.world, phone.newId, cuet, kinds).world
-    w = keep.keepData(toggleDone(w, phone.newId, sid(w, 'Algebra'), MON))
-    await phone.save(w)
-    expect(calls).toBe(1)
-    const computer = await fresh()
-    const restored = keep.afterRestore(await computer.restore(await phone.backup()))
-    expect(calls).toBe(2)
-    expect(restored.settings.persistAsked).toBe(true)
-    const empty = await fresh()
-    const none = keep.afterRestore(await computer.restore(await empty.backup()))
-    expect(calls).toBe(2)
-    expect(none.settings.persistAsked).toBe(false)
-    Object.defineProperty(navigator, 'storage', { value: before, configurable: true })
   })
 })

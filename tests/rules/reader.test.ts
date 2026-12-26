@@ -61,8 +61,9 @@ describe('map text reader', () => {
     expect(onMap.connections[1]).toMatchObject({ type: 'related', from: 'k:alpha', to: '@g1' })
   })
 
-  it('SAME AS with the name of a different subject is left out', () => {
-    expect(problems('Alpha\nBeta\n  SAME AS: Alpha')).toEqual([[3, '"Alpha" is the name of a different subject, so it was left out.']])
+  it('SAME AS with the name of a different subject is left out of a pack, and offered as a join in anyone else\'s text', () => {
+    expect(readMapText('Alpha\nBeta\n  SAME AS: Alpha', { pack: { sources: [] } }).problems).toEqual([{ line: 3, text: '"Alpha" is the name of a different subject, so it was left out.' }])
+    expect(readMapText('Alpha\nBeta\n  SAME AS: Alpha')).toMatchObject({ problems: [], joins: [{ name: 'Beta', other: 'Alpha', line: 3 }] })
     const r = readMapText('Boldface\n  SAME AS: Role of a statement\nRole of a statement\n  ASK: x')
     expect(r.subjects.map((s) => [s.name, s.otherNames])).toEqual([['Boldface', ['Role of a statement']]])
   })

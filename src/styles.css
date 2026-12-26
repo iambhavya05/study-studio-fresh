@@ -170,3 +170,15 @@ figcaption p { margin: 0.2rem 0; }
 .cutdrawn { display: block; width: 100%; }
 .picture:has(.cutdrawn) { width: 14rem; }
 .picture.wide:has(.cutdrawn) { width: 100%; }
+
+/* Words, the way back, and what's suggested */
+.taptext .text { cursor: pointer; }
+.wordname { font-size: 1.15rem; font-weight: 600; margin: 0.3rem 0; }
+.word:focus { outline: none; }
+.lastopened { display: contents; }
+.maprow, .answerrow { border-top: 1px solid var(--soft); padding: 0.4rem 0; }
+.maprow .name { padding-left: 0; }
+.connrow { display: flex; flex-wrap: wrap; align-items: center; }
+.connrow .name { flex: 1 1 8rem; min-width: min-content; }
+.connrow .label { margin-right: 0.5rem; }
+.suggested p { margin: 0.3rem 0; }

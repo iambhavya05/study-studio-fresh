@@ -1,0 +1,25 @@
+I want to learn something, and I'd like help with my next step only.
+
+Why I'm learning: run a school's accounts myself
+What kind of thing this is: Do something
+By when: no date
+How I'll know I've got there: I've done it once on my own, from start to finish.
+Where I am: Accounts
+Already on my map inside it: nothing yet
+
+Break "Accounts" into the few subjects I need next. Give at most 7, and put the one to start with first. Leave out anything I don't need yet. If you aren't sure about something, leave it out.
+
+Answer in one code block, in exactly this form, with nothing else inside it:
+
+MAP START
+SUBJECT: a short name
+PART OF: Accounts
+NEEDED BEFORE THIS: names from this list or my map, separated by semicolons
+RELATED TO: names, separated by semicolons
+SAME AS: another word for it
+WHY: one line on how it helps me get there
+ASK: one question I should answer from memory
+TRY: one small real task
+MAP END
+
+Repeat the lines from SUBJECT for each one. SUBJECT, PART OF and WHY are always needed. Leave out any other line that doesn't apply.

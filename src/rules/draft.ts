@@ -6,6 +6,7 @@ type Fresh<R> = R extends Rec ? Omit<R, 'id' | 'n'> : never
 export class Draft {
   records: Record<string, Rec>
   settings: Settings
+  joined?: Record<string, string>
   private snap: World | null = null
   constructor(world: World, private readonly newId: () => string) {
     this.records = { ...world.records }
@@ -24,8 +25,10 @@ export class Draft {
     this.snap = null
     return rec
   }
-  remove(id: string) {
+  /** into: the subject that this one was joined to. */
+  remove(id: string, into?: string) {
     delete this.records[id]
+    if (into) this.joined = { ...this.joined, [id]: into }
     this.snap = null
   }
   /** A snapshot of the world so far. Each change makes a new one, so lookups never go stale. */
@@ -38,5 +41,6 @@ export class Draft {
 export function change(world: World, newId: () => string, fn: (d: Draft) => void): World {
   const d = new Draft(world, newId)
   fn(d)
-  return { records: { ...d.records }, settings: { ...d.settings } }
+  const joined = d.joined ?? world.joined
+  return { records: { ...d.records }, settings: { ...d.settings }, ...(joined ? { joined } : {}) }
 }

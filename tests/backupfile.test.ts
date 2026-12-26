@@ -91,6 +91,8 @@ describe('a backup file with something missing', () => {
       'a piece that ends before it starts': (b) => { first(b, 'piece').last = 3 },
       'the piece of a place': (b) => { b.records = b.records.filter((r) => r.t !== 'piece') },
       'a picture with half its box': (b) => { first(b, 'picture').box = [0.1, 0.2] },
+      'a word for later with no words': (b) => { delete first(b, 'later').text },
+      'the subject of a suggestion': (b) => { first(b, 'suggested').subject = 'nothing' },
       'the page of a picture': (b) => { delete first(b, 'picture').page },
       'the day of the last backup': (b) => { delete setting(b, 'lastBackup').value.day },
       'the objective put in front': (b) => { delete setting(b, 'front').value.day },

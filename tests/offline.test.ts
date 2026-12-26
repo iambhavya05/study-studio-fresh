@@ -60,6 +60,9 @@ describe('the app on a phone that has just installed it', () => {
     const list = (at: string): string[] => readdirSync(join(tmp, 'dist', at), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? list(`${at}/${f.name}`) : [`${at}/${f.name}`]))
     const helpers = list(`pdfjs/${folder[0]}`)
     expect(helpers).toContain(`pdfjs/${folder[0]}/pdf.worker.min.mjs`)
+    // The app asks for them there, under its own base path.
+    const code = readdirSync(join(tmp, 'dist', 'assets')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(tmp, 'dist', 'assets', f), 'utf8')).join('\n')
+    expect(code).toContain('/my-study/pdfjs/')
     for (const f of helpers) expect((await phone.open(`/my-study/${f}`, false)).length).toBeGreaterThan(0)
     expect(phone.asked).toEqual([])
     phone.online = true

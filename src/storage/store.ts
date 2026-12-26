@@ -106,6 +106,7 @@ export class Store {
       if (next.records[id]) continue
       const kept: Removed = { id, t: 'removed', was: old.t, created: old.created, changed: old.changed, removedAt: now }
       if (old.t === 'subject') kept.names = [indexOf(before).name(id), ...indexOf(before).otherNames(id)]
+      if (next.joined?.[id]) kept.joinedTo = next.joined[id]
       puts.delete(id)
       gone.set(id, kept)
     }

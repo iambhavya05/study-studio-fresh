@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { MOST_PIXELS, sizeFor } from '../../src/parts/pdf/draw'
+import { drawPage, MOST_PIXELS, sizeFor } from '../../src/parts/pdf/draw'
 import type { Book, Box } from '../../src/parts/pdf/book'
 import { opener } from '../../src/parts/pdf/open'
 import { pdfOf, testBook } from '../helpers/pdf'
@@ -92,6 +92,29 @@ describe('reading a PDF', () => {
     expect(await ink(small, 6)).toBeGreaterThan(0.3)
     book.close()
     small.close()
+  })
+
+  it('at most three pages are drawn at a time, and one that is stopped is never drawn', async () => {
+    let now = 0
+    let most = 0
+    const seen: number[] = []
+    const waiting: (() => void)[] = []
+    const page = (no: number) => async () => ({
+      getViewport: () => ({ width: 100, height: 140 }), cleanup: () => undefined,
+      render: () => {
+        seen.push(no)
+        most = Math.max(most, ++now)
+        return { promise: new Promise<void>((done) => { waiting.push(() => { now--; done() }) }), cancel: () => undefined }
+      },
+    }) as never
+    const drawings = [1, 2, 3, 4, 5].map((no) => drawPage(page(no), (work) => work, { width: 0, height: 0 } as HTMLCanvasElement, 100))
+    const wait = () => new Promise((r) => setTimeout(r, 5))
+    await wait()
+    expect(seen).toEqual([1, 2, 3])
+    drawings[3].stop()
+    while (waiting.length) { waiting.shift()?.(); await wait() }
+    await Promise.all(drawings.map((d) => d.done))
+    expect([seen, most]).toEqual([[1, 2, 3, 5], 3])
   })
 
   it('a page never takes more than 16 million pixels', () => {

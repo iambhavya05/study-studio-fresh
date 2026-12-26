@@ -98,6 +98,7 @@ describe('reading a piece on the real screens', () => {
     expect(s.text()).toContain('This page is a picture, so it has no words to take. Cut out the part you need.')
     await s.tap('The whole piece')
     await s.tap('Back to Negligence')
+    await s.tapLabel('Edit the notes')
     const notes = s.value('Notes')
     expect(notes.startsWith('From Test book, page 13.\nTest book, sheet 21.\n')).toBe(true)
     expect(notes).toContain('\n\nFrom Test book, pages 13 to 24.\nTest book, sheet 21.')

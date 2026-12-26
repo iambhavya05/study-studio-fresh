@@ -31,7 +31,7 @@ export function offer(world: World, ctx: Ctx): Offer {
   }
   const all = ix.all('objective')
   const openServed = (s: string) => order.filter((o) => distOf(o).has(s))
-  const eligible = (s: string) => ix.putOff(s)?.day !== today && (openServed(s).length > 0 || !all.some((o) => distOf(o).has(s)))
+  const eligible = (s: string) => ix.putOff(s)?.day !== today && !ix.isSuggested(s) && (openServed(s).length > 0 || !all.some((o) => distOf(o).has(s)))
 
   // The one last on the screen comes first. A session's time of change moves on each time it's left.
   const left = (s: SessionRec) => s.changed ?? ''

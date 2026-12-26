@@ -29,6 +29,8 @@ const FIELDS: Record<RecType, Record<string, Check>> = {
   ownquestion: { subject: text, text },
   question: { subject: text, text },
   putoff: { subject: text, day: isDay },
+  suggested: { subject: text },
+  later: { text: words, from: maybe(text) },
   ...PRACTICE_FIELDS,
   ...BOOK_FIELDS,
 }
@@ -43,6 +45,7 @@ const SETTINGS: Record<string, Check> = {
   persistAsked: yesNo,
   dayNumber: (v) => isThing(v) && Object.values(v).every((x) => isThing(x) && words(x.unit) && number(x.count)),
   onlyToday: (v) => isThing(v) && text(v.objective) && text(v.subject) && isDay(v.day),
+  opened: (v) => Array.isArray(v) && v.every(text),
   typed: (v) => isThing(v) && Object.values(v).every(text),
 }
 
@@ -55,6 +58,7 @@ function fits(records: Rec[]): (r: Rec) => boolean {
     if (r.t === 'subject' || r.t === 'file') return named.has(r.id)
     if (r.t === 'objective') return Boolean(r.pack) === Boolean(r.paper)
     if (r.t === 'connection') return is(r.from, 'subject') && is(r.to, 'subject', 'objective')
+    if (r.t === 'later') return r.from === undefined || is(r.from, 'subject')
     if (isPractice(r)) return practiceJoined(r, is)
     if (isBook(r)) return bookJoined(r, is)
     if (!is(r.subject, 'subject')) return false
