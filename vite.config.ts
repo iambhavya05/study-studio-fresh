@@ -43,7 +43,10 @@ export default defineConfig({
       workbox: {
         // Other apps on the same github.io address share its storage, so the kept files carry this app's own name.
         cacheId: 'study-studio-fresh',
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json,woff2}'],
+        // The published app always has this kind of service worker. Said here so that the tests build the same kind.
+        mode: 'production',
+        // The web manifest isn't in this list: the plugin adds it by itself, and a second entry would stop the install.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,json,woff2}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },
