@@ -1,0 +1,80 @@
+# Runs the whole check on every pull request and puts the result in a comment there,
+# so that whoever made the change can read it.
+name: Check
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  TZ: Asia/Kolkata
+  NO_COLOR: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install the packages
+        id: install
+        shell: bash
+        run: npm install --no-audit --no-fund 2>&1 | tee -a "$RUNNER_TEMP/check.log"
+
+      - name: Run the check
+        id: check
+        shell: bash
+        run: npm run check 2>&1 | tee -a "$RUNNER_TEMP/check.log"
+
+      - name: Keep the exact package versions
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Keep the exact package versions"
+            git push
+          fi
+
+      - name: Put the result in a comment
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RESULT: ${{ steps.check.outcome }}
+        run: |
+          log="$RUNNER_TEMP/check.log"
+          touch "$log"
+          if [ "$RESULT" = "success" ]; then word="passed"; else word="failed"; fi
+          {
+            echo "<!-- check -->"
+            echo "The check $word for $SHA"
+            echo
+            echo "~~~text"
+            sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$log" | tail -c 24000
+            echo
+            echo "~~~"
+          } > "$RUNNER_TEMP/comment.md"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.body | startswith("<!-- check -->")) | .id' |
+            while read -r id; do
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$id"
+            done
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md"
