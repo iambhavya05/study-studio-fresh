@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { backUpToday, lastBackupLine } from '../rules/backup'
 import { dayOf, showDay } from '../rules/days'
 import { parseBackup, summarise, type Backup, type Summary } from '../storage/backupfile'
-import { downloadBackup } from '../storage/keep'
+import { afterRestore, downloadBackup } from '../storage/keep'
 import { useApp } from './context'
 import { Button } from './ui'
 
@@ -34,7 +34,8 @@ export function RestorePanel() {
   }
   const replace = async () => {
     if (!file) return
-    const world = await app.store.restore(file.backup)
+    const world = afterRestore(await app.store.restore(file.backup))
+    await app.store.save(world)
     app.replace(world)
     setFile(null)
     setOpen(false)
@@ -44,7 +45,10 @@ export function RestorePanel() {
   const undo = async () => {
     const back = await app.store.undoRestore()
     setDone('')
-    if (back) app.replace(back)
+    if (!back) return
+    const world = afterRestore(back)
+    await app.store.save(world)
+    app.replace(world)
   }
 
   return (

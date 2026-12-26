@@ -11,8 +11,9 @@ import { openOrder, packOf } from '../rules/objectives'
 import { countsFor, recallLine, theoryLine } from '../rules/progress'
 import type { ObjectiveRec, Pack } from '../rules/types'
 
-function examLine(pack: Pack): string {
-  return `${pack.minutes} minutes, ${pack.mode}, ${pack.maxMarks} marks, on ${showDay(pack.examDay, true)}.`
+/** The exam's own facts, with the person's day once they have changed it. */
+function examLine(pack: Pack, day?: string): string {
+  return `${pack.minutes} minutes, ${pack.mode}, ${pack.maxMarks} marks, on ${showDay(day ?? pack.examDay, true)}.`
 }
 
 function Objective({ o, summary }: { o: ObjectiveRec; summary: boolean }) {
@@ -24,7 +25,7 @@ function Objective({ o, summary }: { o: ObjectiveRec; summary: boolean }) {
   const [day, setDay] = useState(o.day ?? '')
   const [line, setLine] = useState(o.line ?? '')
   const counts = countsFor(world, ctx.packs, o)
-  const how = o.line || (pack ? examLine(pack) : '')
+  const how = o.line || (pack ? examLine(pack, o.day) : '')
   const save = () => {
     const newDay = isDay(day) ? day : undefined
     app.update((w, id) => editObjective(w, id, o.id, {
@@ -45,7 +46,7 @@ function Objective({ o, summary }: { o: ObjectiveRec; summary: boolean }) {
         <div className="edit" role="group" aria-label="Edit">
           <Box label="Why you're learning" value={words} onChange={setWords} lines={2} />
           <Box label="By when?" type="date" value={day} onChange={setDay} />
-          <Box label="How you'll know you've got there" value={line} onChange={setLine} lines={2} hint={!o.line && pack ? examLine(pack) : undefined} />
+          <Box label="How you'll know you've got there" value={line} onChange={setLine} lines={2} hint={!o.line && pack ? examLine(pack, o.day) : undefined} />
           <div className="row">
             <Button main onClick={save}>Save</Button>
             <Button onClick={() => setEditing(false)}>Go back</Button>
@@ -71,7 +72,12 @@ function About({ o, pack }: { o: ObjectiveRec; pack: Pack }) {
   const source = (key: string) => {
     const s = src(key)
     if (!s) return null
-    return <span className="source">{`${s.label}. `}{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> : s.title}{`. Checked on ${showDay(pack.checkedOn, true)}.`}</span>
+    return (
+      <span className="source">
+        {`${s.label}. `}{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> : s.title}
+        <br />{`Checked on ${showDay(pack.checkedOn, true)}.`}
+      </span>
+    )
   }
   return (
     <details className="about">

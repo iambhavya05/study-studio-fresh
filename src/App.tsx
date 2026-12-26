@@ -41,6 +41,30 @@ export function App({ packs, kinds, clock = realClock, dbName, updateReady = fal
     return () => { live = false }
   }, [clock, dbName, packs])
 
+  // The day is worked out again when the app comes back on the screen, and at midnight while it's open.
+  const [today, setToday] = useState(() => dayOf(clock()))
+  useEffect(() => {
+    const refresh = () => setToday(dayOf(clock()))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const atMidnight = () => {
+      const now = clock()
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1)
+      timer = setTimeout(() => { refresh(); atMidnight() }, Math.max(1000, next.getTime() - now.getTime()))
+    }
+    const onVisible = () => { if (document.visibilityState !== 'hidden') refresh() }
+    refresh()
+    atMidnight()
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('pageshow', refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [clock])
+
   useEffect(() => {
     const onHash = () => setRoute(readRoute(window.location.hash))
     window.addEventListener('hashchange', onHash)
@@ -54,7 +78,6 @@ export function App({ packs, kinds, clock = realClock, dbName, updateReady = fal
     window.scrollTo?.(0, 0)
   }, [])
 
-  const today = world ? dayOf(clock()) : ''
   const app = useMemo<AppState | null>(() => {
     if (!store || !world) return null
     return {

@@ -129,6 +129,8 @@ function pickNew(
       break
     }
   }
+  // Going into a parent that is needed before its own part can lead back to where it started.
+  if (at === found.at) neededBy = undefined
   if (neededBy) return { subject: at, reason: `New. Needed before ${ix.name(neededBy)}.` }
   const served = openServed(at)
   if (served.length > 1) {

@@ -45,10 +45,12 @@ function save(d: Draft, read: ReadResult, by: string, target: string): { subject
       } else if (!ix.details(id).some((x) => x.key === key)) d.add<DetailRec>({ t: 'detail', subject: id, key, text, by })
     }
   }
+  // A ref is a line in the text, or "@id" for a subject that is only on the map.
+  const idOf = (ref: string): string => ids.get(ref) ?? (ref.startsWith('@') ? ref.slice(1) : ref)
   const wanted = new Set<string>()
   for (const c of read.connections) {
-    const from = ids.get(c.from) as string
-    const to = c.to === null ? target : (ids.get(c.to) as string)
+    const from = idOf(c.from)
+    const to = c.to === null ? target : idOf(c.to)
     const k = `${c.type}|${from}|${to}`
     wanted.add(k)
     const have = indexOf(d.world()).from(from).find((x) => x.type === c.type && x.to === to && x.by === by)

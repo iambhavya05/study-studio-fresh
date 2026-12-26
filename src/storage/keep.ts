@@ -14,6 +14,11 @@ export function keepData(world: World): World {
   return { ...world, settings: { ...world.settings, persistAsked: true } }
 }
 
+/** After a restore, this device's browser has not been asked yet, whatever the backup says. */
+export function afterRestore(world: World): World {
+  return keepData({ ...world, settings: { ...world.settings, persistAsked: false } })
+}
+
 /** "Back up": one tap downloads a JSON file with everything. Returns the world with the backup remembered. */
 export async function downloadBackup(store: Store, world: World, now: Date): Promise<World> {
   const next: World = { ...world, settings: { ...world.settings, lastBackup: { at: now.toISOString(), day: dayOf(now), n: world.settings.nextN - 1 } } }
