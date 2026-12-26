@@ -4,6 +4,7 @@ import { followAll, underKeepReturning, underOf } from '../rules/graph'
 import { indexOf } from '../rules/index'
 import { aiText } from '../rules/serve'
 import type { ObjectiveRec, Pack, World } from '../rules/types'
+import { Pictures } from './books/Pictures'
 import { useApp, useTyped } from './context'
 import { Box, Button } from './ui'
 
@@ -111,6 +112,7 @@ export function NotesPanel({ subject, addLinks = false }: { subject: string; add
           <p className="aitext">{n.text}</p>
         </div>
       ))}
+      <Pictures subject={subject} />
       {links.length ? (
         <ul className="links">
           {links.map((l) => (

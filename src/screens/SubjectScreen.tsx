@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AddText } from '../parts/AddText'
+import { Pages } from '../parts/books/Pages'
 import { useApp, useIsTyped, useTyped } from '../parts/context'
 import { NotesPanel } from '../parts/Notes'
 import { TickAll } from '../parts/Outline'
@@ -98,10 +99,13 @@ export function SubjectScreen({ id }: { id: string }) {
       </section>
 
       {step === 'read' || step === 'try' || step === 'look' ? null : (
-        <section aria-label="Notes and links">
-          <h2>Notes and links</h2>
-          <NotesPanel subject={id} addLinks />
-        </section>
+        <>
+          <Pages subject={id} />
+          <section aria-label="Notes and links">
+            <h2>Notes and links</h2>
+            <NotesPanel subject={id} addLinks />
+          </section>
+        </>
       )}
 
       <section aria-label="Connections">

@@ -52,6 +52,19 @@ describe('the app on a phone that has just installed it', () => {
     phone.online = true
   })
 
+  it('has the worker for books and its helper files with no internet', async () => {
+    phone.online = false
+    phone.asked.length = 0
+    const folder = readdirSync(join(tmp, 'dist', 'pdfjs'))
+    expect(folder.length).toBe(1)
+    const list = (at: string): string[] => readdirSync(join(tmp, 'dist', at), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? list(`${at}/${f.name}`) : [`${at}/${f.name}`]))
+    const helpers = list(`pdfjs/${folder[0]}`)
+    expect(helpers).toContain(`pdfjs/${folder[0]}/pdf.worker.min.mjs`)
+    for (const f of helpers) expect((await phone.open(`/my-study/${f}`, false)).length).toBeGreaterThan(0)
+    expect(phone.asked).toEqual([])
+    phone.online = true
+  })
+
   it("keeps its files under its own name, and leaves another app's alone", async () => {
     const own = [...phone.caches.keys()].filter((name) => name !== OTHER)
     expect(own.length).toBeGreaterThan(0)

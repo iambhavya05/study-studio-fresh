@@ -14,6 +14,7 @@ import { RECORD_TYPES, type Pack, type World } from '../src/rules/types'
 import { backupName, parseBackup, summarise } from '../src/storage/backupfile'
 import { DB_VERSION } from '../src/storage/db'
 import { Store } from '../src/storage/store'
+import { withBook } from './helpers/bookrecords'
 import { ctxFor, cuet, kinds, MON, nlsat, objective, packs, sid } from './helpers/world'
 
 let dbCount = 0
@@ -37,7 +38,7 @@ function everything(store: Store): World {
   w = updateSession(s.world, id, s.session, { written: 'Equality, freedom', step: 'look', seconds: 42 })
   w = markSession(w, id, ctxFor(MON), s.session, 'partly')
   w = chooseFront(w, indexOf(w).all('objective')[1].id, MON)
-  return practised(w, id)
+  return withBook(practised(w, id), id)
 }
 
 /** A set and a paper, answered, with every kind of record that Practice makes. */
@@ -75,8 +76,9 @@ describe('storage', () => {
     expect(note?.changed).toBe('2026-12-29T10:00:00.000Z')
   })
 
-  it('opens data saved by the version before, with nothing lost, and takes new kinds of record', async () => {
-    expect(DB_VERSION).toBe(2)
+  // The shelves as version 1 made them. Version 2 had the same ones, and version 3 has one more, for files.
+  for (const version of [1, 2]) it(`opens data saved by version ${version}, with nothing lost, and takes new kinds of record`, async () => {
+    expect(DB_VERSION).toBe(3)
     const name = `test-db-${++dbCount}`
     const at = '2026-12-01T00:00:00.000Z'
     const old = [
@@ -84,9 +86,8 @@ describe('storage', () => {
       { id: 'a2', t: 'name', n: 2, subject: 'a1', text: 'Tides', main: true, created: at, changed: at },
       { id: 'a3', t: 'mark', n: 3, subject: 'a1', day: '2026-12-01', mark: 'yes', uses: 'ASK', question: 'What are they?', written: 'The sea', created: at, changed: at },
     ]
-    // The shelves as version 1 made them.
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const r = indexedDB.open(name, 1)
+      const r = indexedDB.open(name, version)
       r.onupgradeneeded = () => {
         for (const store of ['records', 'removed']) r.result.createObjectStore(store, { keyPath: 'id' })
         for (const store of ['settings', 'undo']) r.result.createObjectStore(store, { keyPath: 'key' })
@@ -108,13 +109,15 @@ describe('storage', () => {
     expect(b.records).toEqual(old)
     expect(b.removed.map((r) => r.id)).toEqual(['a0'])
     expect([indexOf(s.world).name('a1'), s.world.settings.nextN]).toEqual(['Tides', 4])
-    await s.save(practised(pickExam(s.world, s.newId, cuet, kinds).world, s.newId))
+    await s.save(withBook(practised(pickExam(s.world, s.newId, cuet, kinds).world, s.newId), s.newId))
+    await s.keep({ print: 'ab', name: 'A book', kind: 'pdf', type: 'application/pdf', size: 3, blob: new Blob(['abc']) })
     s.close()
     const again = await Store.open(() => new Date(), name)
     expect(stockOf(again.world).sets.length).toBe(2)
     expect(again.world.records.a3).toEqual(old[2])
+    expect([...again.kept.keys()]).toEqual(['ab'])
     // A backup made before this version still opens.
-    const parsed = parseBackup(JSON.stringify({ app: 'study-studio-fresh', format: 1, made: at, records: old, removed: [], settings: [] }))
+    const parsed = parseBackup(JSON.stringify({ app: 'study-studio-fresh', format: version, made: at, records: old, removed: [], settings: [] }))
     expect(parsed.ok).toBe(true)
   })
 

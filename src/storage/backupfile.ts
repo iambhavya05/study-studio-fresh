@@ -2,8 +2,8 @@ import { RECORD_TYPES, type Rec, type RecType } from '../rules/types'
 import { isWhole } from './check'
 
 export const APP = 'study-studio-fresh'
-/** 2: practice came in. A file of an earlier format still opens. An app from before it says the file is newer. */
-export const FORMAT = 2
+/** 2: practice came in. 3: books and pictures. A file of an earlier format still opens. An app from before it says the file is newer. */
+export const FORMAT = 3
 
 /** What's kept of a removed record: its id, kind, times and the time it went. */
 export interface Removed {

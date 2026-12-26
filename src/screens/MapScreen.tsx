@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AddText } from '../parts/AddText'
+import { BooksList } from '../parts/books/BooksList'
 import { useApp, useIsTyped, useTyped } from '../parts/context'
 import { Outline } from '../parts/Outline'
 import { Box, Button } from '../parts/ui'
@@ -140,6 +141,7 @@ export function MapScreen({ objective }: { objective?: string }) {
         <h1>Map</h1>
         {order.map((o) => <Objective key={o.id} o={o} summary />)}
         {closed.map((o) => <Objective key={o.id} o={o} summary />)}
+        <BooksList />
       </>
     )
   }
@@ -151,6 +153,7 @@ export function MapScreen({ objective }: { objective?: string }) {
       <p>Tick the theory you've read, here or anywhere else.</p>
       <Outline objective={chosen} />
       <Adding key={`add ${chosen.id}`} target={chosen.id} />
+      <BooksList />
     </>
   )
 }

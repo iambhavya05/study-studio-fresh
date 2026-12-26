@@ -1,7 +1,9 @@
 import { isDay } from '../rules/days'
+import { BOOK_TYPES, type BookRec } from '../rules/books/types'
 import { PRACTICE_TYPES, type PracticeRec } from '../rules/practice/types'
 import type { Rec, RecType } from '../rules/types'
 import type { Backup } from './backupfile'
+import { BOOK_FIELDS, bookJoined } from './checkbooks'
 import { isThing, maybe, number, one, practiceJoined, PRACTICE_FIELDS, text, time, words, yesNo, type Check } from './checkpractice'
 
 // A file with something missing would leave the app unable to open, so every record is looked at before anything is replaced.
@@ -28,8 +30,10 @@ const FIELDS: Record<RecType, Record<string, Check>> = {
   question: { subject: text, text },
   putoff: { subject: text, day: isDay },
   ...PRACTICE_FIELDS,
+  ...BOOK_FIELDS,
 }
 const isPractice = (r: Rec): r is PracticeRec => (PRACTICE_TYPES as RecType[]).includes(r.t)
+const isBook = (r: Rec): r is BookRec => (BOOK_TYPES as RecType[]).includes(r.t)
 
 /** The few settings, as each must be if it's there. */
 const SETTINGS: Record<string, Check> = {
@@ -45,13 +49,14 @@ const SETTINGS: Record<string, Check> = {
 /** Does a record have all it needs, and is whatever it points to among these too? */
 function fits(records: Rec[]): (r: Rec) => boolean {
   const kinds = new Map(records.map((r) => [r.id, r.t]))
-  const named = new Set(records.filter((r) => r.t === 'name' && r.main).map((r) => (r as { subject: string }).subject))
+  const named = new Set(records.flatMap((r) => (r.t === 'name' && r.main ? [r.subject] : r.t === 'filename' ? [r.file] : [])))
   const is = (id: unknown, ...list: RecType[]) => list.includes(kinds.get(id as string) as RecType)
   const joined = (r: Rec): boolean => {
-    if (r.t === 'subject') return named.has(r.id)
+    if (r.t === 'subject' || r.t === 'file') return named.has(r.id)
     if (r.t === 'objective') return Boolean(r.pack) === Boolean(r.paper)
     if (r.t === 'connection') return is(r.from, 'subject') && is(r.to, 'subject', 'objective')
     if (isPractice(r)) return practiceJoined(r, is)
+    if (isBook(r)) return bookJoined(r, is)
     if (!is(r.subject, 'subject')) return false
     if (r.t === 'session' && r.mark !== undefined && !is(r.mark, 'mark')) return false
     return !(r.t === 'session' || r.t === 'mark') || r.objective === undefined || is(r.objective, 'objective')

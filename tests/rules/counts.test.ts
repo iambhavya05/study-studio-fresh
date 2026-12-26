@@ -6,7 +6,12 @@ import { leavesOf, paperOnly, underOf } from '../../src/rules/graph'
 import { indexOf } from '../../src/rules/index'
 import { countsFor, recallLine, theoryLine, tickable, viewOf } from '../../src/rules/progress'
 import { serveLine } from '../../src/rules/serve'
+import { addQuestions } from '../../src/rules/practice/add'
+import { endSet, startSet } from '../../src/rules/practice/act'
+import { readQuestions } from '../../src/rules/practice/read'
+import { stockOf } from '../../src/rules/practice/stock'
 import { emptyWorld, type World } from '../../src/rules/types'
+import { madeUp } from '../helpers/practice'
 import { cuet, lighthouse, mark, MON, newId, nlsat, objective, packs, sid, withExams } from '../helpers/world'
 
 const leaves = (world: World, id: string) => leavesOf(indexOf(world), id, paperOnly(objective(world, id)))
@@ -116,6 +121,23 @@ describe('theory', () => {
     world = toggleDone(world, newId, sid(world, 'Algebra'), MON)
     expect(backUpToday(world, '2027-01-03')).toBe(false)
     expect(backUpToday(world, '2027-01-04')).toBe(true)
+  })
+
+  it('practice alone brings it up too: questions added, or a set finished, even one started before the last backup', () => {
+    const { world, objectives } = withExams(cuet)
+    const id = objectives[cuet.id].id
+    const now = (day: string) => ({ iso: `${day}T10:00:00.000Z`, day })
+    // The store gives each record its times.
+    const kept = (w: World, day: string): World => ({ ...w, records: Object.fromEntries(Object.entries(w.records).map(([k, r]) => [k, { ...r, created: r.created ?? now(day).iso }])) })
+    const added = kept(addQuestions(world, newId, readQuestions(madeUp(3, 'Algebra'))), MON)
+    expect([backUpToday(world, '2027-01-04'), backUpToday(added, '2027-01-03'), backUpToday(added, '2027-01-04')]).toEqual([false, false, true])
+    const s = startSet(added, newId, { objective: id, way: 'slowly', items: stockOf(added).items.map((i) => i.id), now: now(MON) })
+    const backedUp = (w: World): World => ({ ...w, settings: { ...w.settings, lastBackup: { ...now('2026-12-29'), at: now('2026-12-29').iso, n: w.settings.nextN - 1 } } })
+    const saved = backedUp(kept(s.world, MON))
+    expect(backUpToday(saved, '2027-02-01')).toBe(false)
+    const done = endSet(saved, newId, s.set, now('2026-12-30'))
+    expect([backUpToday(done, '2027-01-05'), backUpToday(done, '2027-01-06')]).toEqual([false, true])
+    expect(backUpToday({ ...done, settings: { ...done.settings, lastBackup: { ...now('2026-12-31'), at: now('2026-12-31').iso, n: done.settings.nextN - 1 } } }, '2027-02-01')).toBe(false)
   })
 
   it('Cash book Done under Accounts', () => {

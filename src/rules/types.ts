@@ -1,6 +1,8 @@
 // The shapes the rules work on. Every record has an id and an order number n
 // ("added first" means the smaller n). src/storage adds the times.
 
+import type { BookRec } from './books/types'
+import { BOOK_TYPES } from './books/types'
 import type { DayNumbers, PackPart, PracticeRec } from './practice/types'
 import { PRACTICE_TYPES } from './practice/types'
 
@@ -44,11 +46,11 @@ export interface PutOffRec extends Base { t: 'putoff'; subject: string; day: Day
 
 export type Rec =
   | ObjectiveRec | SubjectRec | NameRec | DetailRec | ConnectionRec | MarkRec | TheoryRec | NoteRec
-  | AiNoteRec | LinkRec | SessionRec | OwnQuestionRec | QuestionRec | PutOffRec | PracticeRec
+  | AiNoteRec | LinkRec | SessionRec | OwnQuestionRec | QuestionRec | PutOffRec | PracticeRec | BookRec
 export type RecType = Rec['t']
 export const RECORD_TYPES: RecType[] = [
   'objective', 'subject', 'name', 'detail', 'connection', 'mark', 'theory', 'note',
-  'ainote', 'link', 'session', 'ownquestion', 'question', 'putoff', ...PRACTICE_TYPES,
+  'ainote', 'link', 'session', 'ownquestion', 'question', 'putoff', ...PRACTICE_TYPES, ...BOOK_TYPES,
 ]
 
 export interface Settings {

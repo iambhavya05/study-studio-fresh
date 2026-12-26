@@ -54,6 +54,24 @@ describe('the build', () => {
       const appFiles = built.filter((f) => f !== 'sw.js' && !/^workbox-[\w-]+\.js$/.test(f))
       expect(appFiles.filter((f) => !sw.includes(`"${f}"`))).toEqual([])
       expect(sw).toContain('SKIP_WAITING')
+
+      // The worker of pdfjs-dist and its four folders, whole, under the app's own path, and every one of them kept.
+      const kept = join(root, 'node_modules', 'pdfjs-dist')
+      const { version } = JSON.parse(readFileSync(join(kept, 'package.json'), 'utf8')) as { version: string }
+      const helpers = ['cmaps', 'standard_fonts', 'wasm', 'iccs'].flatMap((folder) => {
+        const all = files(join(kept, folder), new Set()).map((f) => relative(kept, f).split('\\').join('/'))
+        expect(all.length).toBeGreaterThan(0)
+        return all
+      })
+      for (const f of [...helpers, 'pdf.worker.min.mjs']) {
+        expect(built).toContain(`pdfjs/${version}/${f}`)
+        expect(sw).toContain(`"pdfjs/${version}/${f}"`)
+      }
+      // The library itself waits in a file of its own until a book is opened.
+      const page = readFileSync(join(dist, 'index.html'), 'utf8')
+      const first = [...page.matchAll(/assets\/[^"]+\.js/g)].map((m) => readFileSync(join(dist, m[0]), 'utf8')).join('\n')
+      expect(first).toContain('Why do you want to learn this?')
+      expect(first).not.toContain('getOptionalContentConfig')
     } finally {
       rmSync(tmp, { recursive: true, force: true })
     }

@@ -2,13 +2,19 @@ import { createContext, useContext } from 'react'
 import { isTyped, setTyped } from '../rules/actions'
 import type { Ctx, World } from '../rules/types'
 import type { NewId } from '../rules/apply'
+import type { FileInfo } from '../rules/books/types'
 import type { Store } from '../storage/store'
+import type { Shelf } from './pdf/shelf'
 import type { Route } from './route'
 
 export interface AppState {
   world: World
   ctx: Ctx
   store: Store
+  /** The files that are kept on this device, by fingerprint. */
+  kept: ReadonlyMap<string, FileInfo>
+  /** The PDFs that are open. */
+  shelf: Shelf
   /** Makes a change and saves it at once. */
   update(fn: (world: World, newId: NewId) => World): World
   /** instead: this takes the place of the screen before, so Back doesn't return to it. */
