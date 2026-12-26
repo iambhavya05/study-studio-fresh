@@ -1,0 +1,39 @@
+{
+"id": "lighthouse-test",
+"name": "Lighthouse Keeper's Certificate",
+"otherNames": ["lighthouse certificate"],
+"examDay": "2027-06-15",
+"minutes": 35,
+"maxMarks": 70,
+"mode": "made up for tests",
+"checkedOn": "2026-12-24",
+"sources": {
+  "invented": {"title": "Invented for tests", "label": "our choice"}
+},
+"facts": [
+  {"name": "Exam day", "value": "Tuesday 15 June 2027", "from": "invented"}
+],
+"parts": [
+  {"id": "lamps", "name": "Lamps", "kind": "choice", "subjects": ["Lamps"], "questions": 20, "options": 5, "minutes": 20, "minutesFrom": "invented", "maxMarks": 40, "marking": {"right": 2, "wrong": -0.5, "blank": 0}, "groupBy": "question"},
+  {"id": "weather", "name": "Weather", "kind": "choice", "subjects": ["Weather", "Statistics"], "questions": 10, "options": 3, "minutes": 15, "minutesFrom": "invented", "maxMarks": 30, "marking": {"right": 3, "wrong": -1, "blank": -0.5}, "groupBy": "question"}
+],
+"dayNumbers": [
+  {"unit": "questions", "choices": [10, 20], "from": "invented"}
+],
+"defaultPaper": "only",
+"papers": [
+{"code": "only", "name": "Whole certificate", "from": "invented", "syllabus": [
+"Lamps",
+"  FROM: invented",
+"  Lenses",
+"    NEEDED BEFORE THIS: Wicks",
+"  Wicks",
+"Weather",
+"  FROM: invented",
+"  Fog",
+"  Tides",
+"Statistics",
+"  FROM: invented"
+]}
+]
+}

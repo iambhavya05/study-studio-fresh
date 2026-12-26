@@ -1,0 +1,20 @@
+{
+"fallback": "understand",
+"kinds": [
+  {"id": "exam", "name": "Pass an exam", "words": ["clear", "pass", "crack", "exam", "entrance", "qualify"], "forPacks": true,
+   "done": "I've sat it and passed.", "uses": "ASK", "try": "Explain {subject} without notes.",
+   "readFirst": false, "afterRead": "Hide notes and answer", "afterTry": "Show my notes", "line": "One thing to fix next time", "mark": "Could you explain it without the notes?"},
+  {"id": "do", "name": "Do something", "words": ["run", "do", "manage", "handle", "keep", "use", "file", "fix", "repair", "speak", "cook", "drive", "play", "teach", "sell"],
+   "done": "I've done it once on my own, from start to finish.", "uses": "TRY", "try": "Try one small real thing with {subject}. What will you do?",
+   "readFirst": false, "afterRead": "Hide notes and try it", "afterTry": "I've tried it", "line": "What went wrong?", "mark": "Could you do it again without help?"},
+  {"id": "understand", "name": "Understand something", "words": ["understand", "explain"],
+   "done": "I can explain it to a friend without notes.", "uses": "ASK", "try": "Explain {subject} without notes, as you would to a friend.",
+   "readFirst": false, "afterRead": "Hide notes and explain", "afterTry": "Show my notes", "line": "One thing to fix next time", "mark": "Could you explain it without the notes?"},
+  {"id": "make", "name": "Make something", "words": ["make", "build", "write", "design", "draw", "create", "compose", "sew", "paint"],
+   "done": "I've made one, and it works.", "uses": "TRY", "try": "Make one small piece that uses {subject}. What will you make?",
+   "readFirst": false, "afterRead": "Hide notes and make it", "afterTry": "I've made it", "line": "What went wrong?", "mark": "Could you make it again without help?"},
+  {"id": "explore", "name": "Explore", "words": ["curious", "explore", "wonder", "wondering", "fun", "interested"],
+   "done": "I can tell a friend three things about it.", "uses": "OWN QUESTION", "try": "Write one question you now have about {subject}.",
+   "readFirst": true, "afterRead": "I've had a look", "afterTry": "Look again", "line": "", "mark": "Could you tell someone about it without looking?"}
+]
+}
