@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BackupPanel } from '../parts/BackupPanel'
 import { useApp } from '../parts/context'
+import type { SetupStep } from '../parts/route'
 import { Button } from '../parts/ui'
 import { chooseFront, openSession, putOff } from '../rules/actions'
 import { daysBetween } from '../rules/days'
@@ -17,10 +18,9 @@ function daysLeft(today: string, day?: string): string | null {
   return n === 0 ? 'It is today.' : n === 1 ? '1 day left' : `${n} days left`
 }
 
-export function Today() {
+export function Today({ setup }: { setup?: SetupStep }) {
   const app = useApp()
   const { world, ctx } = app
-  const [another, setAnother] = useState(false)
   const [choosing, setChoosing] = useState(false)
   const order = openOrder(world, ctx.today)
   const banner = app.updateReady ? (
@@ -30,14 +30,17 @@ export function Today() {
     </div>
   ) : null
 
-  if (!order.length || another) {
+  // A later step with no words behind it was finished before, and Back has returned to it.
+  const step = setup && setup > 1 && !world.settings.typed?.['new/words']?.trim() ? undefined : setup
+  if (!order.length || step) {
     return (
       <>
         {banner}
-        <Setup onCancel={order.length ? () => setAnother(false) : undefined} onDone={() => setAnother(false)} />
+        <Setup step={step ?? 1} onCancel={order.length ? () => app.go({ screen: 'today' }, true) : undefined} />
       </>
     )
   }
+  const another = () => app.go({ screen: 'today', setup: 1 })
 
   const front = order[0]
   const o = offer(world, ctx)
@@ -70,7 +73,7 @@ export function Today() {
             <p>{NOTHING}</p>
             <div className="row">
               <Button main onClick={() => app.go({ screen: 'map', objective: front.id })}>Add subjects</Button>
-              <Button onClick={() => setAnother(true)}>Another objective</Button>
+              <Button onClick={another}>Another objective</Button>
             </div>
           </>
         ) : (
@@ -90,7 +93,7 @@ export function Today() {
         <span>{theoryLine(counts)}</span>
         <span>Recall: {recallLine(counts)}</span>
       </button>
-      {o.rule !== 6 ? <Button onClick={() => setAnother(true)}>Another objective</Button> : null}
+      {o.rule !== 6 ? <Button onClick={another}>Another objective</Button> : null}
       <BackupPanel />
       <p className="quiet">This device only. Your phone and computer don't share anything yet.</p>
     </>

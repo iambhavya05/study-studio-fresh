@@ -13,17 +13,18 @@ export function Button({ children, onClick, main, small, label, pressed, disable
 
 type BoxProps = { label: string; value: string; onChange: (v: string) => void; lines?: number; type?: 'text' | 'date' | 'url'; hint?: string }
 
-/** A box to type in, with its label above it. */
+/** A box to type in, with its label above it. A date has a year of four figures, so it can't be mistyped into nothing. */
 export function Box({ label, value, onChange, lines, type = 'text', hint }: BoxProps) {
   const id = useId()
+  const about = hint ? `${id}-hint` : undefined
   return (
     <div className="box">
       <label htmlFor={id}>{label}</label>
-      {hint ? <p className="hint">{hint}</p> : null}
+      {hint ? <p className="hint" id={about}>{hint}</p> : null}
       {lines ? (
-        <textarea id={id} rows={lines} value={value} onChange={(e) => onChange(e.target.value)} />
+        <textarea id={id} rows={lines} value={value} aria-describedby={about} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} />
+        <input id={id} type={type} value={value} max={type === 'date' ? '9999-12-31' : undefined} aria-describedby={about} onChange={(e) => onChange(e.target.value)} />
       )}
     </div>
   )
@@ -38,13 +39,13 @@ export function Tick({ label, checked, onChange, children }: { label: string; ch
   )
 }
 
-/** A question asked in the page, never in a pop-up window. */
+/** A question asked in the page, never in a pop-up window. The view keeps its own main button, so these are plain. */
 export function Confirm({ question, yes, no, onYes, onNo }: { question: string; yes: string; no: string; onYes: () => void; onNo: () => void }) {
   return (
     <div className="confirm" role="group" aria-label={question}>
       <p>{question}</p>
       <div className="row">
-        <Button main onClick={onYes}>{yes}</Button>
+        <Button onClick={onYes}>{yes}</Button>
         <Button onClick={onNo}>{no}</Button>
       </div>
     </div>

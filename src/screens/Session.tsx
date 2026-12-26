@@ -5,7 +5,7 @@ import { AiHelp, hasNotes, NotesPanel } from '../parts/Notes'
 import { Box, Button, Tick } from '../parts/ui'
 import { changeMark, markSession, toggleDone, updateSession } from '../rules/actions'
 import { addDays, showDay } from '../rules/days'
-import { keepReturning } from '../rules/graph'
+import { underKeepReturning } from '../rules/graph'
 import { indexOf } from '../rules/index'
 import { kindOf } from '../rules/objectives'
 import { viewOf } from '../rules/progress'
@@ -23,7 +23,7 @@ export function Session({ id }: { id: string }) {
   const o = s.objective ? ix.objective(s.objective) : undefined
   const kind = kindOf(ctx.kinds, o?.kind)
   const view = viewOf(world, ctx.packs, o)
-  const kr = keepReturning(world, ctx.packs)
+  const kr = underKeepReturning(world, ctx.packs)
   const [breaking, setBreaking] = useState(false)
   const [changing, setChanging] = useState(false)
 
@@ -67,7 +67,8 @@ export function Session({ id }: { id: string }) {
     return (
       <section className="session" aria-label="Read">
         <h2>Read</h2>
-        <NotesPanel subject={s.subject} ai />
+        <NotesPanel subject={s.subject} />
+        <AiHelp subject={s.subject} objective={o} />
         {theoryTick}
         <Button main onClick={() => set({ step: 'try' })}>{kind.afterRead}</Button>
       </section>
@@ -90,18 +91,15 @@ export function Session({ id }: { id: string }) {
 
   if (s.step === 'look') {
     const ownReturn = s.uses === 'OWN QUESTION' && Boolean(ix.ownQuestion(s.subject)) && returning
+    const noted = hasNotes(world, s.subject)
     return (
       <section className="session" aria-label="Look">
         <h2>Look</h2>
         <h3>What you wrote</h3>
         <p className="written">{s.written.trim() || 'Nothing written here.'}</p>
-        {hasNotes(world, s.subject) ? <NotesPanel subject={s.subject} /> : (
-          <>
-            <p>No notes yet. Check it in your book or on a page you trust, and keep the main points here.</p>
-            <AiHelp subject={s.subject} />
-            <NotesPanel subject={s.subject} />
-          </>
-        )}
+        {noted ? null : <p>No notes yet. Check it in your book or on a page you trust, and keep the main points here.</p>}
+        <AiHelp subject={s.subject} objective={o} button={!noted} />
+        <NotesPanel subject={s.subject} />
         {kind.line ? <Box label={kind.line} value={s.line} onChange={(v) => set({ line: v })} lines={2} /> : null}
         {ownReturn ? <Box label="Your next question" value={s.nextQuestion} onChange={(v) => set({ nextQuestion: v })} lines={2} /> : null}
         {theoryTick}

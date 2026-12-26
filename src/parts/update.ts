@@ -3,29 +3,33 @@
 
 let waiting: ServiceWorker | null = null
 
-export function watchForUpdates(onReady: () => void): void {
-  if (!import.meta.env.PROD || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return
+/** The browser's service workers, in a finished build. */
+const workers = (): ServiceWorkerContainer | undefined =>
+  import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator ? navigator.serviceWorker : undefined
+
+export function watchForUpdates(onReady: () => void, sw = workers()): void {
+  if (!sw) return
   const base = import.meta.env.BASE_URL
-  navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).then((reg) => {
+  sw.register(`${base}sw.js`, { scope: base }).then((reg) => {
     const found = (w: ServiceWorker | null) => {
-      if (w && navigator.serviceWorker.controller) {
+      if (w && sw.controller) {
         waiting = w
         onReady()
       }
     }
-    if (reg.waiting) found(reg.waiting)
-    reg.addEventListener('updatefound', () => {
-      const w = reg.installing
-      w?.addEventListener('statechange', () => {
-        if (w.state === 'installed') found(w)
-      })
+    const watch = (w: ServiceWorker | null) => w?.addEventListener('statechange', () => {
+      if (w.state === 'installed') found(w)
     })
+    found(reg.waiting)
+    // One may be on its way before the page is ready to hear of it.
+    watch(reg.installing)
+    reg.addEventListener('updatefound', () => watch(reg.installing))
   }).catch(() => undefined)
 }
 
 /** Only when the person taps "Update". */
-export function applyUpdate(): void {
-  if (!waiting) return
-  navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true })
+export function applyUpdate(sw = workers(), reload = () => window.location.reload()): void {
+  if (!waiting || !sw) return
+  sw.addEventListener('controllerchange', () => reload(), { once: true })
   waiting.postMessage({ type: 'SKIP_WAITING' })
 }

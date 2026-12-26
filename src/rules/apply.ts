@@ -1,5 +1,5 @@
 import { change, type Draft } from './draft'
-import { followAll, partsOf } from './graph'
+import { partsOf } from './graph'
 import { indexOf } from './index'
 import { readMapText, type MapLookup, type ReadResult } from './maptext'
 import { nameKey } from './names'
@@ -8,10 +8,15 @@ import type { ConnectionRec, DetailRec, Kinds, ObjectiveRec, Pack, SubjectRec, W
 
 export type NewId = () => string
 
-/** The map as the reader sees it. */
-export function mapLookup(world: World): MapLookup {
+/** The map as the reader sees it. A paper being read again leaves out the connections it made before. */
+export function mapLookup(world: World, again?: string): MapLookup {
   const ix = indexOf(world)
-  return { find: (name) => ix.find(name), name: (id) => ix.name(id), parts: (id) => partsOf(ix, id, followAll) }
+  return {
+    find: (name) => ix.find(name),
+    name: (id) => ix.name(id),
+    parts: (id) => partsOf(ix, id, (c) => c.by !== again),
+    detail: (id, key) => ix.details(id).find((d) => d.key === key)?.text,
+  }
 }
 
 /** Makes a subject with its names, or finds it. Returns its id. */
@@ -71,7 +76,7 @@ export function addFromText(world: World, newId: NewId, text: string, target: st
 export function readPaper(world: World, pack: Pack, code: string, target?: string): ReadResult {
   const paper = pack.papers.find((p) => p.code === code) ?? pack.papers[0]
   return readMapText(paper.syllabus.join('\n'), {
-    map: mapLookup(world), target, pack: { sources: Object.keys(pack.sources), paperSource: paper.from },
+    map: mapLookup(world, `${pack.id}/${paper.code}`), target, pack: { sources: Object.keys(pack.sources), paperSource: paper.from },
   })
 }
 
@@ -80,13 +85,15 @@ export function syncPaper(world: World, newId: NewId, o: ObjectiveRec, pack: Pac
   const read = readPaper(world, pack, code)
   const by = `${pack.id}/${code}`
   return change(world, newId, (d) => {
-    const { wanted } = save(d, read, by, o.id)
+    const { subjects, wanted } = save(d, read, by, o.id)
     for (const c of indexOf(d.world()).all('connection')) {
       if (c.by === by && !wanted.has(`${c.type}|${c.from}|${c.to}`)) d.remove(c.id)
     }
-    const kept = new Set(read.subjects.map((s) => indexOf(d.world()).find(s.name)))
+    // A WHY, ASK or TRY the paper no longer has goes. A subject it has dropped loses only its place, so it keeps its own.
+    const says = new Map(read.subjects.map((s) => [subjects.get(s.ref), s]))
     for (const det of indexOf(d.world()).all('detail')) {
-      if (det.by === by && !kept.has(det.subject)) d.remove(det.id)
+      const s = says.get(det.subject)
+      if (det.by === by && s && s[det.key] === undefined) d.remove(det.id)
     }
     const now = d.records[o.id] as ObjectiveRec
     if (!now.dayOwn && now.day !== pack.examDay) d.set({ ...now, day: pack.examDay })

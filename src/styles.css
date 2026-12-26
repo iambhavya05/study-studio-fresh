@@ -29,6 +29,8 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
+/* What has the focus is never left behind the bar at the bottom. */
+html { scroll-padding-top: 1rem; scroll-padding-bottom: 6rem; }
 body { overflow-x: hidden; overflow-wrap: anywhere; }
 .app { max-width: 40rem; margin: 0 auto; padding: 1rem 1rem 7rem; }
 h1 { font-size: 1.6rem; line-height: 1.25; margin: 0.75rem 0; }
@@ -40,6 +42,7 @@ button, input, textarea { font: inherit; color: inherit; }
 button {
   min-height: 48px; min-width: 48px; padding: 0.6rem 1rem; margin: 0.3rem 0.5rem 0.3rem 0;
   border: 2px solid var(--line); border-radius: 0.6rem; background: var(--card); cursor: pointer; text-align: left;
+  overflow-wrap: break-word;
 }
 button.main { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
 button.small { font-size: 17px; padding: 0.4rem 0.8rem; }
@@ -62,13 +65,14 @@ textarea { resize: vertical; }
 .card, .objective, .session, .confirm, .compare, .about, .banner {
   background: var(--card); border: 2px solid var(--soft); border-radius: 0.8rem; padding: 1rem; margin: 1rem 0;
 }
+.trouble { position: sticky; top: 0; z-index: 1; border-color: var(--focus); }
 .extra { font-weight: 600; }
 .card > :first-child, .session > :first-child, .objective > :first-child, .compare > :first-child { margin-top: 0; }
 .conn ul { list-style: none; margin: 0; padding: 0; }
 .counts { display: flex; flex-direction: column; width: 100%; margin: 0.5rem 0; }
 .question { font-size: 1.15rem; font-weight: 600; }
 .marks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
-.marks .mark { margin: 0; text-align: center; font-weight: 600; }
+.marks .mark { margin: 0; padding: 0.6rem 0.2rem; overflow-wrap: normal; text-align: center; font-weight: 600; }
 .outline, .outline ul { list-style: none; margin: 0; padding: 0; }
 .outline ul { padding-left: 1rem; border-left: 2px solid var(--soft); }
 .outline li { padding: 0.3rem 0; border-top: 1px solid var(--soft); }

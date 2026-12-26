@@ -84,10 +84,10 @@ export function questionFor(world: World, ctx: Ctx, subject: string): Question {
   return { text: (text || kind.try).split('{subject}').join(name), uses: kind.uses, objective: o }
 }
 
-/** The text to paste into any AI chat. It never holds notes, answers or marks. */
-export function aiText(world: World, ctx: Ctx, subject: string): string {
+/** The text to paste into any AI chat, for the objective that gives the session its question. It never holds notes, answers or marks. */
+export function aiText(world: World, ctx: Ctx, subject: string, session?: ObjectiveRec): string {
   const ix = indexOf(world)
-  const o = questionObjective(world, ctx, subject)
+  const o = session ?? questionObjective(world, ctx, subject)
   const serve = o ? serveLine(world, subject, o) : 'Side trip.'
   const why = o ? objectiveLabel(o) : ix.name(subject)
   return `I'm learning ${ix.name(subject)}. ${serve} Why I'm learning: ${why}. Explain it in plain words, in under 300 words. Start with what it is and why it matters, give one everyday example, and end with the three things to remember. Name the book, law or official page where I can check it. If you aren't sure of something, say so. Don't quiz me.`

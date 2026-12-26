@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { AddText } from '../parts/AddText'
-import { useApp } from '../parts/context'
+import { useApp, useIsTyped, useTyped } from '../parts/context'
 import { NotesPanel } from '../parts/Notes'
 import { TickAll } from '../parts/Outline'
 import { Box, Button } from '../parts/ui'
-import { openSession, setQuestion, setTheory } from '../rules/actions'
-import { keepReturning } from '../rules/graph'
+import { dropTyped, openSession, setQuestion, setTheory } from '../rules/actions'
+import { underKeepReturning } from '../rules/graph'
 import { indexOf } from '../rules/index'
 import { objectiveLabel, openOrder } from '../rules/objectives'
 import { rowCounts, THEORY_WORDS, viewOf, type Theory } from '../rules/progress'
@@ -18,12 +18,14 @@ export function SubjectScreen({ id }: { id: string }) {
   const { world, ctx } = app
   const ix = indexOf(world)
   const [shown, setShown] = useState<string | null>(() => ix.session(id)?.id ?? null)
-  const [breaking, setBreaking] = useState(false)
-  const [asking, setAsking] = useState<string | null>(null)
+  const [breaking, setBreaking] = useState(useIsTyped(`add/${id}`))
+  const [asking, setAsking] = useState(useIsTyped(`question/${id}`))
   const q = questionFor(world, ctx, id)
+  const own = q.uses === 'OWN QUESTION'
+  const [question, setQuestionText] = useTyped(`question/${id}`, own ? ix.ownQuestion(id)?.text ?? '' : ix.question(id)?.text ?? q.text)
   const o = q.objective
   const view = viewOf(world, ctx.packs, o)
-  const kr = keepReturning(world, ctx.packs)
+  const kr = underKeepReturning(world, ctx.packs)
   const order = openOrder(world, ctx.today)
   const serving = order.filter((x) => serves(world, id, x))
   const open = ix.session(id)
@@ -42,6 +44,10 @@ export function SubjectScreen({ id }: { id: string }) {
       return r.world
     })
     setShown(sid)
+  }
+  const changeQuestion = (save: boolean) => {
+    app.update((w, nid) => dropTyped(save && question.trim() ? setQuestion(w, nid, id, question.trim(), own) : w, `question/${id}`))
+    setAsking(false)
   }
   const setT = (to: Theory) => app.update((w, nid) => setTheory(w, nid, id, to, ctx.today))
   const step = active ? (world.records[active] as { step?: string }).step : undefined
@@ -110,12 +116,12 @@ export function SubjectScreen({ id }: { id: string }) {
       <section aria-label="Its question">
         <h2>Its question</h2>
         <p className="question">{q.text}</p>
-        {asking === null ? <Button small onClick={() => setAsking(q.uses === 'OWN QUESTION' ? ix.ownQuestion(id)?.text ?? '' : ix.question(id)?.text ?? q.text)}>Change</Button> : (
+        {!asking ? <Button small onClick={() => setAsking(true)}>Change</Button> : (
           <div role="group" aria-label="Change the question">
-            <Box label="The question" value={asking} onChange={setAsking} lines={3} />
+            <Box label="The question" value={question} onChange={setQuestionText} lines={3} />
             <div className="row">
-              <Button onClick={() => { if (asking.trim()) app.update((w, nid) => setQuestion(w, nid, id, asking.trim(), q.uses === 'OWN QUESTION')); setAsking(null) }}>Save</Button>
-              <Button small onClick={() => setAsking(null)}>Go back</Button>
+              <Button onClick={() => changeQuestion(true)}>Save</Button>
+              <Button small onClick={() => changeQuestion(false)}>Go back</Button>
             </div>
           </div>
         )}

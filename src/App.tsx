@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppContext, type AppState } from './parts/context'
 import { readRoute, routeHash, type Route } from './parts/route'
+import { Trouble, type AppTrouble } from './parts/Trouble'
 import { syncPacks } from './rules/apply'
 import { dayOf } from './rules/days'
 import type { Kinds, Pack, World } from './rules/types'
 import { MapScreen } from './screens/MapScreen'
 import { SubjectScreen } from './screens/SubjectScreen'
 import { Today } from './screens/Today'
-import { keepData } from './storage/keep'
+import { askAgain, keepData } from './storage/keep'
 import { Store } from './storage/store'
 
 export interface AppProps {
@@ -24,22 +25,38 @@ const realClock = () => new Date()
 export function App({ packs, kinds, clock = realClock, dbName, updateReady = false, onUpdate }: AppProps) {
   const [store, setStore] = useState<Store | null>(null)
   const [world, setWorld] = useState<World | null>(null)
-  const worldRef = useRef<World | null>(null)
+  const [trouble, setTrouble] = useState<AppTrouble>(null)
+  const [tries, setTries] = useState(0)
   const [route, setRoute] = useState<Route>(() => readRoute(window.location.hash))
 
   useEffect(() => {
     let live = true
     Store.open(clock, dbName).then((s) => {
-      const synced = syncPacks(s.world, s.newId, packs)
-      s.save(synced)
-      worldRef.current = synced
-      if (live) {
-        setStore(s)
-        setWorld(synced)
-      }
-    })
+      if (!live) return s.close()
+      s.onTrouble = setTrouble
+      s.onOutside = () => setWorld(s.world)
+      s.save(syncPacks(s.world, s.newId, packs)).catch(() => undefined)
+      askAgain(s.world).catch(() => undefined)
+      setTrouble(null)
+      setStore(s)
+      setWorld(s.world)
+    }).catch(() => { if (live) setTrouble('closed') })
     return () => { live = false }
-  }, [clock, dbName, packs])
+  }, [clock, dbName, packs, tries])
+
+  // The app may be open twice. This window reads again what the other one saved: when it hears of it, and when it's back on the screen.
+  useEffect(() => {
+    if (!store) return
+    const again = () => { if (document.visibilityState !== 'hidden') store.refresh().catch(() => undefined) }
+    store.heard = again
+    document.addEventListener('visibilitychange', again)
+    window.addEventListener('focus', again)
+    return () => {
+      store.heard = undefined
+      document.removeEventListener('visibilitychange', again)
+      window.removeEventListener('focus', again)
+    }
+  }, [store])
 
   // The day is worked out again when the app comes back on the screen, and at midnight while it's open.
   const [today, setToday] = useState(() => dayOf(clock()))
@@ -71,9 +88,10 @@ export function App({ packs, kinds, clock = realClock, dbName, updateReady = fal
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  const go = useCallback((r: Route) => {
+  const go = useCallback((r: Route, instead = false) => {
     const hash = routeHash(r)
-    if (window.location.hash !== hash) window.location.hash = hash
+    if (instead) window.history.replaceState(null, '', hash)
+    else if (routeHash(readRoute(window.location.hash)) !== hash) window.location.hash = hash
     setRoute(r)
     window.scrollTo?.(0, 0)
   }, [])
@@ -83,30 +101,29 @@ export function App({ packs, kinds, clock = realClock, dbName, updateReady = fal
     return {
       world, store, go, now: clock, updateReady,
       ctx: { packs, kinds, today },
-      applyUpdate: () => onUpdate?.(),
+      // The new version starts with a reload, so it waits until everything is saved.
+      applyUpdate: () => { store.flush().then(() => onUpdate?.(), () => undefined) },
       update: (fn) => {
-        const next = keepData(fn(worldRef.current as World, store.newId))
-        worldRef.current = next
-        store.save(next)
-        setWorld(next)
-        return next
-      },
-      replace: (w) => {
-        worldRef.current = w
-        setWorld(w)
+        store.save(keepData(fn(store.world, store.newId))).catch(() => undefined)
+        setWorld(store.world)
+        return store.world
       },
     }
   }, [store, world, go, clock, updateReady, packs, kinds, today, onUpdate])
 
-  if (!app) return <main className="app"><p>Opening your study map.</p></main>
+  const tryAgain = () => { if (store) store.flush().catch(() => undefined); else setTries(tries + 1) }
+  if (!app || trouble === 'newer') {
+    return <main className="app">{trouble ? <Trouble trouble={trouble} onTry={tryAgain} /> : <p>Opening your study map.</p>}</main>
+  }
   const subjectOk = route.screen === 'subject' && Boolean(world?.records[route.subject])
   return (
     <AppContext.Provider value={app}>
       <div className="app">
         <main>
+          <Trouble trouble={trouble} onTry={tryAgain} />
           {route.screen === 'map' ? <MapScreen objective={route.objective} /> : null}
           {route.screen === 'subject' && subjectOk ? <SubjectScreen key={route.subject} id={route.subject} /> : null}
-          {route.screen === 'today' || (route.screen === 'subject' && !subjectOk) ? <Today /> : null}
+          {route.screen === 'today' || (route.screen === 'subject' && !subjectOk) ? <Today setup={route.screen === 'today' ? route.setup : undefined} /> : null}
         </main>
         <nav className="bar" aria-label="Screens">
           <button type="button" aria-current={route.screen === 'today' ? 'page' : undefined} onClick={() => go({ screen: 'today' })}>Today</button>

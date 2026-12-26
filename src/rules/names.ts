@@ -9,13 +9,16 @@ export function cleanName(name: string): string {
   return name.replace(/\s+/g, ' ').trim()
 }
 
+/** Loses any punctuation at its ends, and nothing else: C++ and words in every script stay whole. */
+const bare = (text: string) => text.replace(/^[\p{P}\s]+|[\p{P}\s]+$/gu, '')
+
 /** A subject's name from a person's words: a capital first, no punctuation at its ends. */
 export function subjectNameFrom(words: string): string {
-  const bare = cleanName(words).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
-  return bare.charAt(0).toUpperCase() + bare.slice(1)
+  const name = bare(cleanName(words))
+  return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
 /** The person's words, one per button. */
 export function wordsOf(text: string): string[] {
-  return cleanName(text).split(' ').map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean)
+  return cleanName(text).split(' ').map(bare).filter(Boolean)
 }

@@ -1,4 +1,5 @@
 import { RECORD_TYPES, type Rec, type RecType } from '../rules/types'
+import { isWhole } from './check'
 
 export const APP = 'study-studio-fresh'
 export const FORMAT = 1
@@ -37,6 +38,7 @@ export function parseBackup(text: string): Parsed {
     b.removed.every((r) => r && typeof r.id === 'string') &&
     b.settings.every((s) => s && typeof s.key === 'string')
   if (!fine) return { ok: false, why: 'This file is damaged, so nothing was changed.' }
+  if (!isWhole(b as Backup)) return { ok: false, why: 'Something is missing from this file, so nothing was changed.' }
   return { ok: true, backup: b as Backup }
 }
 
@@ -44,7 +46,7 @@ export interface Summary { subjects: number; theoryDone: number; marks: number; 
 
 export function summarise(b: Backup): Summary {
   const count = (t: RecType) => b.records.filter((r) => r.t === t).length
-  const times = [...b.records, ...b.removed].map((r) => r.changed ?? '').filter(Boolean).sort()
+  const times = [...b.records.map((r) => r.changed ?? ''), ...b.removed.map((r) => r.removedAt)].filter(Boolean).sort()
   return {
     subjects: count('subject'),
     theoryDone: b.records.filter((r) => r.t === 'theory' && r.what === 'done').length,

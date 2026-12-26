@@ -13,7 +13,7 @@ function when(iso?: string): string {
   return `${showDay(dayOf(d))}, ${two(d.getHours())}:${two(d.getMinutes())}`
 }
 const describe = (s: Summary) =>
-  `${s.subjects} subjects, theory done on ${s.theoryDone}, ${s.marks} marks. Last change: ${when(s.lastChange)}.`
+  `Subjects: ${s.subjects}. Theory done: ${s.theoryDone}. Marks: ${s.marks}. Last change: ${when(s.lastChange)}.`
 
 /** "Restore a backup": choose a file, compare, then replace or keep. */
 export function RestorePanel() {
@@ -23,42 +23,48 @@ export function RestorePanel() {
   const [why, setWhy] = useState('')
   const [file, setFile] = useState<{ backup: Backup; here: Summary } | null>(null)
   const [done, setDone] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const choose = async (f: File | undefined) => {
     setWhy('')
     setDone('')
     if (!f) return
-    const parsed = parseBackup(await f.text())
-    if (!parsed.ok) return setWhy(parsed.why)
-    setFile({ backup: parsed.backup, here: summarise(await app.store.backup()) })
+    try {
+      const parsed = parseBackup(await f.text())
+      if (!parsed.ok) return setWhy(parsed.why)
+      setFile({ backup: parsed.backup, here: summarise(await app.store.backup()) })
+    } catch {
+      setWhy("This file couldn't be read, so nothing was changed.")
+    }
   }
-  const replace = async () => {
-    if (!file) return
-    const world = afterRestore(await app.store.restore(file.backup))
-    await app.store.save(world)
-    app.replace(world)
-    setFile(null)
-    setOpen(false)
-    setDone('Restored. "Undo the restore" is on Today until your next backup.')
+  /** Replaces everything, or says why nothing was changed. */
+  const swap = async (work: () => Promise<unknown>, says: string) => {
+    setBusy(true)
+    setWhy('')
+    try {
+      await work()
+      app.update(afterRestore)
+      setFile(null)
+      setOpen(false)
+      setDone(says)
+    } catch {
+      setWhy("This couldn't be put in place, so nothing was changed. The device may be full.")
+    } finally {
+      setBusy(false)
+    }
   }
-
-  const undo = async () => {
-    const back = await app.store.undoRestore()
-    setDone('')
-    if (!back) return
-    const world = afterRestore(back)
-    await app.store.save(world)
-    app.replace(world)
-  }
+  const replace = (backup: Backup) => swap(() => app.store.restore(backup), 'Restored. "Undo the restore" is on Today until your next backup.')
+  const undo = () => swap(() => app.store.undoRestore(), '')
 
   return (
     <div className="restore">
-      {app.store.undoReady ? <Button small onClick={undo}>Undo the restore</Button> : null}
+      {app.store.undoReady ? <Button small onClick={undo} disabled={busy}>Undo the restore</Button> : null}
       {!open ? <Button small onClick={() => setOpen(true)}>Restore a backup</Button> : null}
       {open && !file ? (
         <div className="box">
           <label htmlFor={id}>Choose a backup file</label>
-          <input id={id} type="file" accept="application/json,.json" onChange={(e) => choose(e.target.files?.[0])} />
+          {/* Any file can be chosen: some phones don't know a backup by its kind, and would grey it out. */}
+          <input id={id} type="file" onChange={(e) => choose(e.target.files?.[0])} />
         </div>
       ) : null}
       {why ? <p role="alert">{why}</p> : null}
@@ -70,8 +76,8 @@ export function RestorePanel() {
           <h3>In the file</h3>
           <p>{describe(summarise(file.backup))}</p>
           <div className="row">
-            <Button main onClick={replace}>Replace what's here</Button>
-            <Button onClick={() => { setFile(null); setOpen(false) }}>Keep what's here</Button>
+            <Button onClick={() => replace(file.backup)} disabled={busy}>Replace what's here</Button>
+            <Button onClick={() => { setFile(null); setOpen(false) }} disabled={busy}>Keep what's here</Button>
           </div>
         </div>
       ) : null}
@@ -84,10 +90,16 @@ export function BackupPanel() {
   const app = useApp()
   const { world, ctx } = app
   const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   const backUp = async () => {
     setBusy(true)
+    setFailed(false)
     try {
-      app.replace(await downloadBackup(app.store, world, app.now()))
+      const last = await downloadBackup(app.store, app.now())
+      app.update((w) => ({ ...w, settings: { ...w.settings, lastBackup: last } }))
+      await app.store.forgetUndo().catch(() => undefined)
+    } catch {
+      setFailed(true)
     } finally {
       setBusy(false)
     }
@@ -99,6 +111,7 @@ export function BackupPanel() {
       <div className="row">
         <Button small onClick={backUp} disabled={busy}>Back up</Button>
       </div>
+      {failed ? <p role="alert">The backup couldn't be made. Try again.</p> : null}
       <RestorePanel />
     </section>
   )

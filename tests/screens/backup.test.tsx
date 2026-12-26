@@ -48,7 +48,7 @@ describe('backup on the real screens', () => {
     await choose(s, empty)
     expect(s.text()).toContain('On this device')
     expect(s.text()).toContain('In the file')
-    expect(s.text()).toContain('0 subjects, theory done on 0, 0 marks.')
+    expect(s.text()).toContain('Subjects: 0. Theory done: 0. Marks: 0. Last change: none.')
     await s.tap("Replace what's here")
     expect(s.text()).toContain('Why do you want to learn this?')
     expect(s.has('Undo the restore')).toBe(true)

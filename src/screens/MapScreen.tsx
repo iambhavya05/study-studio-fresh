@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { AddText } from '../parts/AddText'
-import { useApp } from '../parts/context'
+import { useApp, useIsTyped, useTyped } from '../parts/context'
 import { Outline } from '../parts/Outline'
 import { Box, Button } from '../parts/ui'
 import { changePaper } from '../rules/apply'
-import { editObjective } from '../rules/actions'
+import { dropTyped, editObjective } from '../rules/actions'
 import { isDay, showDay } from '../rules/days'
 import { indexOf } from '../rules/index'
 import { openOrder, packOf } from '../rules/objectives'
@@ -20,18 +20,23 @@ function Objective({ o, summary }: { o: ObjectiveRec; summary: boolean }) {
   const app = useApp()
   const { world, ctx } = app
   const pack = packOf(ctx.packs, o)
-  const [editing, setEditing] = useState(false)
-  const [words, setWords] = useState(o.words)
-  const [day, setDay] = useState(o.day ?? '')
-  const [line, setLine] = useState(o.line ?? '')
+  const box = `edit/${o.id}/`
+  const [editing, setEditing] = useState(useIsTyped(box))
+  const [words, setWords] = useTyped(`${box}words`, o.words)
+  const [day, setDay] = useTyped(`${box}day`, o.day ?? '')
+  const [line, setLine] = useTyped(`${box}line`, o.line ?? '')
   const counts = countsFor(world, ctx.packs, o)
   const how = o.line || (pack ? examLine(pack, o.day) : '')
   const save = () => {
     const newDay = isDay(day) ? day : undefined
-    app.update((w, id) => editObjective(w, id, o.id, {
+    app.update((w, id) => dropTyped(editObjective(w, id, o.id, {
       words: words.trim() || o.words, day: newDay, line: line.trim() || undefined,
       dayOwn: o.dayOwn || (Boolean(o.pack) && newDay !== o.day),
-    }))
+    }), box))
+    setEditing(false)
+  }
+  const goBack = () => {
+    app.update((w) => dropTyped(w, box))
     setEditing(false)
   }
   return (
@@ -48,8 +53,8 @@ function Objective({ o, summary }: { o: ObjectiveRec; summary: boolean }) {
           <Box label="By when?" type="date" value={day} onChange={setDay} />
           <Box label="How you'll know you've got there" value={line} onChange={setLine} lines={2} hint={!o.line && pack ? examLine(pack, o.day) : undefined} />
           <div className="row">
-            <Button main onClick={save}>Save</Button>
-            <Button onClick={() => setEditing(false)}>Go back</Button>
+            <Button onClick={save}>Save</Button>
+            <Button onClick={goBack}>Go back</Button>
           </div>
         </div>
       ) : (
@@ -103,10 +108,15 @@ function About({ o, pack }: { o: ObjectiveRec; pack: Pack }) {
   )
 }
 
+/** "Add subjects", open at once if there's a list half typed. */
+function Adding({ target }: { target: string }) {
+  const [adding, setAdding] = useState(useIsTyped(`add/${target}`))
+  return adding ? <AddText target={target} label="Add subjects" onDone={() => setAdding(false)} /> : <Button onClick={() => setAdding(true)}>Add subjects</Button>
+}
+
 export function MapScreen({ objective }: { objective?: string }) {
   const app = useApp()
   const { world, ctx } = app
-  const [adding, setAdding] = useState(false)
   const order = openOrder(world, ctx.today)
   const closed = indexOf(world).all('objective').filter((o) => o.closed)
   const chosen = objective ? indexOf(world).objective(objective) : order.length === 1 && !closed.length ? order[0] : undefined
@@ -136,7 +146,7 @@ export function MapScreen({ objective }: { objective?: string }) {
       {pack ? <About o={chosen} pack={pack} /> : null}
       <p>Tick the theory you've read, here or anywhere else.</p>
       <Outline objective={chosen} />
-      {adding ? <AddText target={chosen.id} label="Add subjects" onDone={() => setAdding(false)} /> : <Button onClick={() => setAdding(true)}>Add subjects</Button>}
+      <Adding key={`add ${chosen.id}`} target={chosen.id} />
     </>
   )
 }

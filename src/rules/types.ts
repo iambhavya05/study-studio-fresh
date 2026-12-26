@@ -53,6 +53,8 @@ export interface Settings {
   front?: { objective: string; day: Day }
   lastBackup?: { at: string; day: Day; n: number }
   persistAsked?: boolean
+  /** What's typed in a box and not used yet, by box. It's kept as it's typed, so closing the app loses none of it. */
+  typed?: Record<string, string>
 }
 
 export interface World { records: Readonly<Record<string, Rec>>; settings: Settings }

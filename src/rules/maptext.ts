@@ -9,6 +9,8 @@ export interface MapLookup {
   name(id: string): string
   /** Every subject that is part of this one, by any connection on the map. */
   parts(id: string): string[]
+  /** The WHY, ASK or TRY a subject already has. */
+  detail?(id: string, key: 'why' | 'ask' | 'try'): string | undefined
 }
 export interface ReadOptions {
   map?: MapLookup
@@ -30,7 +32,8 @@ const KEYS = ['PART OF', 'NEEDED BEFORE THIS', 'RELATED TO', 'SAME AS', 'WHY', '
 type Key = (typeof KEYS)[number]
 const LINKS: Partial<Record<Key, ConnectionType>> = { 'PART OF': 'part', 'NEEDED BEFORE THIS': 'before', 'RELATED TO': 'related' }
 
-interface Place { ref: string; parent: number; line: number; cut: boolean; from?: string; partsFrom?: string; partOf: boolean }
+/** step is how far in the line is written. Its parent is the nearest line above that is less far in. */
+interface Place { ref: string; parent: number; step: number; line: number; cut: boolean; from?: string; partsFrom?: string; partOf: boolean }
 interface Pending { type: ConnectionType; place: number; names: string[]; line: number }
 
 function keyLine(text: string): { key: Key; value: string } | undefined {
@@ -106,8 +109,7 @@ export function readMapText(text: string, options: ReadOptions = {}): ReadResult
     textParts.set(parent, set)
   }
 
-  let stack: number[] = []
-  let prevDepth = -1
+  const open: number[] = []
   let last: number | 'skipped' | null = null
   let skipping: number | null = null
   const lines = text.split(/\r\n|\r|\n/)
@@ -141,32 +143,31 @@ export function readMapText(text: string, options: ReadOptions = {}): ReadResult
         else place.partsFrom = kv.value
       } else {
         const field = kv.key === 'WHY' ? 'why' : kv.key === 'ASK' ? 'ask' : 'try'
-        if (subject[field] === undefined) subject[field] = kv.value
+        // A pack may bring its own up to date. In anyone else's text, the one it already has stays.
+        const has = subject[field] ?? (subject.existing && !pack ? map?.detail?.(subject.existing, field) : undefined)
+        if (has === undefined) subject[field] = kv.value
+        else if (has !== kv.value) problem(line, `"${subject.name}" already has ${kv.key === 'ASK' ? 'an' : 'a'} ${kv.key}, so this one was left out.`)
       }
       return
     }
     const units = indentOf(raw)
-    let depth = Math.floor(units / 2)
+    const step = Math.floor(units / 2)
     if (skipping !== null) {
-      if (depth > skipping) return
+      if (step > skipping) return
       skipping = null
     }
+    while (open.length && places[open[open.length - 1]].step >= step) open.pop()
+    const parent = open.length ? open[open.length - 1] : -1
     if (units % 2 === 1) problem(line, 'This indent isn\'t a whole step, so it was rounded down.')
-    if (depth > prevDepth + 1) {
-      problem(line, 'This line goes in more than one step, so it was taken as one step in.')
-      depth = prevDepth + 1
-    }
+    if (parent === -1 && step > 0) problem(line, 'There\'s no line above this one for it to go under, so its indent was left out.')
+    else if (parent !== -1 && step > places[parent].step + 1) problem(line, 'This line goes in more than one step, so it was taken as one step in.')
     const name = cleanName(raw)
     if (name.length > MAX_NAME) {
       problem(line, `This name is over ${MAX_NAME} characters, so this line and everything inside it were left out.`)
-      skipping = depth
-      stack = stack.slice(0, depth)
-      prevDepth = depth - 1
+      skipping = step
       last = 'skipped'
       return
     }
-    stack = stack.slice(0, depth)
-    const parent = depth === 0 ? -1 : stack[depth - 1]
     const subject = ensure(name, line)
     const parentRef = parent === -1 ? targetRef : places[parent].ref
     let cut = false
@@ -174,10 +175,9 @@ export function readMapText(text: string, options: ReadOptions = {}): ReadResult
       problem(line, `This would put "${subject.name}" inside itself, so this place was left out. Lines inside it still go under it.`)
       cut = true
     } else if (parentRef) addTextPart(subject.ref, parentRef)
-    places.push({ ref: subject.ref, parent, line, cut, partOf: false })
-    stack[depth] = places.length - 1
-    prevDepth = depth
+    places.push({ ref: subject.ref, parent, step, line, cut, partOf: false })
     last = places.length - 1
+    open.push(last)
   })
 
   const connections: ReadConnection[] = []

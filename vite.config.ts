@@ -41,6 +41,8 @@ export default defineConfig({
         background_color: '#1f4e5f',
       },
       workbox: {
+        // Other apps on the same github.io address share its storage, so the kept files carry this app's own name.
+        cacheId: 'study-studio-fresh',
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json,woff2}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

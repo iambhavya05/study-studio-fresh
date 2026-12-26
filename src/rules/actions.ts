@@ -88,6 +88,21 @@ export function setQuestion(world: World, newId: NewId, subject: string, text: s
   })
 }
 
+/** Keeps what's typed in a box as it's typed. */
+export function setTyped(world: World, box: string, text: string): World {
+  return { ...world, settings: { ...world.settings, typed: { ...world.settings.typed, [box]: text } } }
+}
+
+/** Forgets every box whose name starts this way, because its words have been used or given up. */
+export function dropTyped(world: World, boxes: string): World {
+  if (!isTyped(world, boxes)) return world
+  const typed = Object.fromEntries(Object.entries(world.settings.typed ?? {}).filter(([box]) => !box.startsWith(boxes)))
+  return { ...world, settings: { ...world.settings, typed } }
+}
+
+export const isTyped = (world: World, boxes: string): boolean =>
+  Object.keys(world.settings.typed ?? {}).some((box) => box.startsWith(boxes))
+
 /** Opens a session, or finds the open one. It opens at Read if the subject has no mark and the kind reads first or there are notes or links. */
 export function openSession(world: World, newId: NewId, ctx: Ctx, subject: string, readFirst = false): { world: World; session: string } {
   const ix = indexOf(world)
@@ -133,4 +148,3 @@ export function markSession(world: World, newId: NewId, ctx: Ctx, id: string, ma
 export function changeMark(world: World, newId: NewId, markId: string, mark: MarkWord): World {
   return change(world, newId, (d) => { d.set({ ...(world.records[markId] as MarkRec), mark }) })
 }
-

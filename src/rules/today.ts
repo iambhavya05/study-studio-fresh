@@ -1,10 +1,10 @@
 import { showDay } from './days'
-import { distancesFrom, follows, keepReturning } from './graph'
+import { distancesFrom, follows, underKeepReturning } from './graph'
 import { indexOf } from './index'
 import { objectiveLabel, openOrder } from './objectives'
 import { viewOf } from './progress'
 import { dueMarksOn, MARK_WORDS, returnState } from './returns'
-import type { Ctx, Day, ObjectiveRec, World } from './types'
+import type { Ctx, Day, ObjectiveRec, SessionRec, World } from './types'
 
 export type Offer =
   | { rule: 1 | 2 | 3 | 4 | 5; subject: string; reason: string; extra: boolean; session?: string }
@@ -21,7 +21,7 @@ export function offer(world: World, ctx: Ctx): Offer {
   const { today, packs } = ctx
   const ix = indexOf(world)
   const order = openOrder(world, today)
-  const kr = keepReturning(world, packs)
+  const kr = underKeepReturning(world, packs)
   const dist = new Map<string, Map<string, number>>()
   const distOf = (o: ObjectiveRec) => {
     let d = dist.get(o.id)
@@ -32,7 +32,9 @@ export function offer(world: World, ctx: Ctx): Offer {
   const openServed = (s: string) => order.filter((o) => distOf(o).has(s))
   const eligible = (s: string) => ix.putOff(s)?.day !== today && (openServed(s).length > 0 || !all.some((o) => distOf(o).has(s)))
 
-  const sessions = ix.all('session').filter((s) => s.open && eligible(s.subject)).sort((a, b) => b.n - a.n)
+  // The one last on the screen comes first. A session's time of change moves on each time it's left.
+  const left = (s: SessionRec) => s.changed ?? ''
+  const sessions = ix.all('session').filter((s) => s.open && eligible(s.subject)).sort((a, b) => (left(a) < left(b) ? 1 : left(a) > left(b) ? -1 : b.n - a.n))
   if (sessions[0]) return { rule: 1, subject: sessions[0].subject, reason: STARTED, extra: false, session: sessions[0].id }
 
   const subjects = ix.all('subject')

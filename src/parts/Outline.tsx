@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react'
 import { toggleDone, tickAll } from '../rules/actions'
-import { keepReturning, paperBy } from '../rules/graph'
+import { paperBy, underKeepReturning } from '../rules/graph'
 import { packOf } from '../rules/objectives'
 import { rowCounts, THEORY_WORDS, tickable, viewOf, type View } from '../rules/progress'
 import { returnState, stateLabel } from '../rules/returns'
@@ -18,7 +18,7 @@ export function TickAll({ view, id }: { view: View; id: string }) {
   return (
     <Confirm
       question={`Mark the theory of ${list.length} ${list.length === 1 ? 'subject' : 'subjects'} as done?`}
-      yes="Mark them done" no="Go back"
+      yes={list.length === 1 ? 'Mark it done' : 'Mark them done'} no="Go back"
       onYes={() => { app.update((w, nid) => tickAll(w, nid, list, app.ctx.today)); setAsking(false) }}
       onNo={() => setAsking(false)}
     />
@@ -31,7 +31,7 @@ export function Outline({ objective }: { objective: ObjectiveRec }) {
   const { world, ctx } = app
   const view = viewOf(world, ctx.packs, objective)
   const pack = packOf(ctx.packs, objective)
-  const kr = keepReturning(world, ctx.packs)
+  const kr = underKeepReturning(world, ctx.packs)
   const [open, setOpen] = useState<Record<string, boolean>>({})
 
   const label = (id: string, parent: string) => {

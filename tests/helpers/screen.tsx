@@ -14,6 +14,7 @@ export interface Screen {
   tapLabel(label: string): Promise<void>
   type(label: string, value: string): Promise<void>
   value(label: string): string
+  box(label: string): HTMLElement
   has(name: string): boolean
   hasLabel(label: string): boolean
   unmount(): Promise<void>
@@ -79,6 +80,7 @@ export async function mount(dbName: string, packs: Pack[], hash = '', extra: Par
       await settle(2)
     },
     value: (label) => field(el, label).value,
+    box: (label) => field(el, label),
     async unmount() {
       await act(async () => { root?.unmount() })
       root = null

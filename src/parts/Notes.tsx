@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { addAiNote, addLink, checkAiNote, setNotes, startTheory } from '../rules/actions'
-import { followAll, keepReturning, underOf } from '../rules/graph'
+import { addAiNote, addLink, checkAiNote, dropTyped, setNotes, startTheory } from '../rules/actions'
+import { followAll, underKeepReturning, underOf } from '../rules/graph'
 import { indexOf } from '../rules/index'
 import { aiText } from '../rules/serve'
-import type { World, Pack } from '../rules/types'
-import { useApp } from './context'
+import type { ObjectiveRec, Pack, World } from '../rules/types'
+import { useApp, useTyped } from './context'
 import { Box, Button } from './ui'
 
 /** A pack's web links on their subject and on everything under it, then the person's own links. */
@@ -25,13 +25,16 @@ export function linksFor(world: World, packs: Pack[], subject: string): { url: s
 export const hasNotes = (world: World, subject: string) =>
   Boolean(indexOf(world).note(subject)?.text.trim()) || indexOf(world).aiNotes(subject).length > 0
 
-/** "Copy a question for any AI": copies the text, then takes the answer into the notes. */
-export function AiHelp({ subject }: { subject: string }) {
+/**
+ * "Copy a question for any AI": copies the text, then takes the answer into the notes.
+ * An answer that's in the box and not added yet stays on the screen, even where the button no longer belongs.
+ */
+export function AiHelp({ subject, objective, button = true }: { subject: string; objective?: ObjectiveRec; button?: boolean }) {
   const app = useApp()
   const [shown, setShown] = useState<'no' | 'copied' | 'by hand'>('no')
-  const [answer, setAnswer] = useState('')
-  if (keepReturning(app.world, app.ctx.packs).has(subject)) return null
-  const text = aiText(app.world, app.ctx, subject)
+  const [answer, setAnswer] = useTyped(`ai/${subject}`)
+  if (underKeepReturning(app.world, app.ctx.packs).has(subject) || (!button && !answer)) return null
+  const text = aiText(app.world, app.ctx, subject, objective)
   const copy = async () => {
     try {
       if (!navigator.clipboard?.writeText) throw new Error('No clipboard')
@@ -43,20 +46,20 @@ export function AiHelp({ subject }: { subject: string }) {
   }
   return (
     <div className="ai">
-      <Button small onClick={copy}>Copy a question for any AI</Button>
-      {shown === 'no' ? null : (
+      {button ? <Button small onClick={copy}>Copy a question for any AI</Button> : null}
+      {shown === 'no' && !answer ? null : (
         <div role="group" aria-label="A question for any AI">
-          {shown === 'copied' ? <p role="status">Copied. Paste it into any AI chat, then paste its answer here.</p> : (
+          {shown === 'copied' ? <p role="status">Copied. Paste it into any AI chat, then paste its answer here.</p> : null}
+          {shown === 'by hand' ? (
             <>
               <p>This device won't let the app copy. Copy this text by hand, paste it into any AI chat, then paste its answer here.</p>
               <textarea readOnly value={text} rows={6} aria-label="The question for any AI" />
             </>
-          )}
+          ) : null}
           <Box label="The AI's answer" value={answer} onChange={setAnswer} lines={6} />
           <Button onClick={() => {
             if (!answer.trim()) return
-            app.update((w, id) => addAiNote(w, id, subject, answer.trim(), app.ctx.today))
-            setAnswer('')
+            app.update((w, id) => dropTyped(addAiNote(w, id, subject, answer.trim(), app.ctx.today), `ai/${subject}`))
             setShown('no')
           }}>Add to my notes</Button>
         </div>
@@ -65,13 +68,38 @@ export function AiHelp({ subject }: { subject: string }) {
   )
 }
 
+/** A web address as people type it: without https:// it still goes to the web. Anything else isn't one. */
+function webAddress(text: string): string | undefined {
+  const address = /^https?:\/\//i.test(text.trim()) ? text.trim() : `https://${text.trim()}`
+  return /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(address) ? address : undefined
+}
+
+/** Adds the person's own link to a subject. */
+function AddLink({ subject }: { subject: string }) {
+  const app = useApp()
+  const [url, setUrl] = useTyped(`link/${subject}/address`)
+  const [title, setTitle] = useTyped(`link/${subject}/name`)
+  const [wrong, setWrong] = useState(false)
+  const add = () => {
+    const address = webAddress(url)
+    setWrong(!address)
+    if (address) app.update((w, id) => dropTyped(addLink(w, id, subject, address, title.trim()), `link/${subject}/`))
+  }
+  return (
+    <div className="addlink" role="group" aria-label="Add a link">
+      <Box label="Link address" type="url" value={url} onChange={setUrl} />
+      {wrong ? <p role="alert">This isn't a web address, so it wasn't added.</p> : null}
+      <Box label="Link name" value={title} onChange={setTitle} />
+      <Button small onClick={add}>Add link</Button>
+    </div>
+  )
+}
+
 /** Notes and links. Adding to the notes or opening a link gives the theory a start day. */
-export function NotesPanel({ subject, ai = false, addLinks = false }: { subject: string; ai?: boolean; addLinks?: boolean }) {
+export function NotesPanel({ subject, addLinks = false }: { subject: string; addLinks?: boolean }) {
   const app = useApp()
   const { world, ctx } = app
   const ix = indexOf(world)
-  const [url, setUrl] = useState('')
-  const [title, setTitle] = useState('')
   const links = linksFor(world, ctx.packs, subject)
   return (
     <div className="notes">
@@ -92,19 +120,7 @@ export function NotesPanel({ subject, ai = false, addLinks = false }: { subject:
           ))}
         </ul>
       ) : null}
-      {ai ? <AiHelp subject={subject} /> : null}
-      {addLinks ? (
-        <div className="addlink" role="group" aria-label="Add a link">
-          <Box label="Link address" type="url" value={url} onChange={setUrl} />
-          <Box label="Link name" value={title} onChange={setTitle} />
-          <Button small onClick={() => {
-            if (!/^https?:\/\//i.test(url.trim())) return
-            app.update((w, id) => addLink(w, id, subject, url.trim(), title.trim()))
-            setUrl('')
-            setTitle('')
-          }}>Add link</Button>
-        </div>
-      ) : null}
+      {addLinks ? <AddLink subject={subject} /> : null}
     </div>
   )
 }

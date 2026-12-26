@@ -1,4 +1,6 @@
 // A small wrapper around IndexedDB. The rest of the app goes through src/storage only.
+import type { Rec } from '../rules/types'
+import type { Removed, SettingRow } from './backupfile'
 
 export const DB_NAME = 'study-studio-fresh'
 
@@ -45,6 +47,8 @@ export function inTx(db: IDBDatabase, stores: StoreName[], mode: IDBTransactionM
     t.onabort = () => reject(t.error ?? new Error('The change was stopped.'))
     try {
       fn(t)
+      // Nothing more is coming, so it can be finished even if the app is closed right now.
+      if (mode === 'readwrite') t.commit?.()
     } catch (e) {
       t.abort()
       reject(e)
@@ -57,6 +61,22 @@ export async function readAll<T>(db: IDBDatabase, store: StoreName): Promise<T[]
   await inTx(db, [store], 'readonly', (t) => {
     const r = t.objectStore(store).getAll()
     r.onsuccess = () => { out = r.result as T[] }
+  })
+  return out
+}
+
+export interface Stored { records: Rec[]; removed: Removed[]; settings: SettingRow[]; undo: boolean }
+
+/** Everything stored, as it stood at one moment, and whether there's a copy to undo a restore with. */
+export async function readFile(db: IDBDatabase): Promise<Stored> {
+  const out: Stored = { records: [], removed: [], settings: [], undo: false }
+  await inTx(db, [...STORES], 'readonly', (t) => {
+    for (const s of ['records', 'removed', 'settings'] as const) {
+      const r = t.objectStore(s).getAll()
+      r.onsuccess = () => { Object.assign(out, { [s]: r.result }) }
+    }
+    const copies = t.objectStore('undo').count()
+    copies.onsuccess = () => { out.undo = copies.result > 0 }
   })
   return out
 }

@@ -67,27 +67,32 @@ export function distancesFrom(ix: Index, root: string, follow: Follow): Map<stri
   return dist
 }
 
-const krCache = new WeakMap<object, Map<Pack[], Set<string>>>()
+interface Returning { own: Set<string>; under: Set<string> }
+const krCache = new WeakMap<object, Map<Pack[], Returning>>()
 
-/** Subjects in a picked pack's keepReturning, and everything the pack puts under them. */
-export function keepReturning(world: World, packs: Pack[]): Set<string> {
-  const byPacks = krCache.get(world.records) ?? new Map<Pack[], Set<string>>()
+function returning(world: World, packs: Pack[]): Returning {
+  const byPacks = krCache.get(world.records) ?? new Map<Pack[], Returning>()
   const hit = byPacks.get(packs)
   if (hit) return hit
   const ix = indexOf(world)
-  const out = new Set<string>()
+  const out: Returning = { own: new Set(), under: new Set() }
   const picked = new Set(ix.all('objective').map((o) => o.pack).filter(Boolean))
   for (const pack of packs) {
     if (!picked.has(pack.id)) continue
-    const ofPack: Follow = (c) => c.by.startsWith(`${pack.id}/`)
     for (const name of pack.keepReturning ?? []) {
       const id = ix.find(name)
       if (!id) continue
-      out.add(id)
-      for (const u of underOf(ix, id, ofPack)) out.add(u)
+      for (const u of [id, ...underOf(ix, id, (c) => c.by.startsWith(`${pack.id}/`))]) out.own.add(u)
+      for (const u of [id, ...underOf(ix, id, followAll)]) out.under.add(u)
     }
   }
   byPacks.set(packs, out)
   krCache.set(world.records, byPacks)
   return out
 }
+
+/** Subjects in a picked pack's keepReturning, and everything the pack puts under them. They can't be Done. */
+export const keepReturning = (world: World, packs: Pack[]): Set<string> => returning(world, packs).own
+
+/** The same subjects and everything under them, what the person added too. They keep coming back, and have no question for an AI. */
+export const underKeepReturning = (world: World, packs: Pack[]): Set<string> => returning(world, packs).under
