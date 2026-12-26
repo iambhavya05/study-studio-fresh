@@ -56,9 +56,11 @@ export function Outline({ objective }: { objective: ObjectiveRec }) {
       <li key={key}>
         <div className="rowline">
           {tickBox ? (
-            <input type="checkbox" className="tickbox" aria-label={`Theory done: ${name}`}
-              checked={parts.length ? done : view.theory(id) === 'done'}
-              onChange={() => app.update((w, nid) => toggleDone(w, nid, id, ctx.today))} />
+            <label className="tickwrap">
+              <input type="checkbox" className="tickbox" aria-label={`Theory done: ${name}`}
+                checked={parts.length ? done : view.theory(id) === 'done'}
+                onChange={() => app.update((w, nid) => toggleDone(w, nid, id, ctx.today))} />
+            </label>
           ) : null}
           <button type="button" className="name" onClick={() => app.go({ screen: 'subject', subject: id })}>{name}</button>
           {label(id, parent)}

@@ -57,10 +57,14 @@ textarea { resize: vertical; }
 .row, .choices { display: flex; flex-wrap: wrap; align-items: center; }
 .tick { display: flex; align-items: center; gap: 0.5rem; min-height: 48px; cursor: pointer; }
 .tick input, .tickbox { inline-size: 28px; block-size: 28px; margin: 10px; flex: none; accent-color: var(--accent); }
+.tickwrap { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; cursor: pointer; }
+.tickwrap .tickbox { margin: 0; }
 .card, .objective, .session, .confirm, .compare, .about, .banner {
   background: var(--card); border: 2px solid var(--soft); border-radius: 0.8rem; padding: 1rem; margin: 1rem 0;
 }
 .extra { font-weight: 600; }
+.card > :first-child, .session > :first-child, .objective > :first-child, .compare > :first-child { margin-top: 0; }
+.conn ul { list-style: none; margin: 0; padding: 0; }
 .counts { display: flex; flex-direction: column; width: 100%; margin: 0.5rem 0; }
 .question { font-size: 1.15rem; font-weight: 600; }
 .marks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
@@ -68,10 +72,12 @@ textarea { resize: vertical; }
 .outline, .outline ul { list-style: none; margin: 0; padding: 0; }
 .outline ul { padding-left: 1rem; border-left: 2px solid var(--soft); }
 .outline li { padding: 0.3rem 0; border-top: 1px solid var(--soft); }
-.rowline { display: flex; align-items: center; flex-wrap: wrap; }
+.rowline { display: flex; align-items: center; flex-wrap: nowrap; }
+.rowline .name { flex: 1 1 auto; min-width: 0; margin-right: 0.3rem; }
+.rowline .label, .rowline .fold, .rowline .tickwrap { flex: none; }
 .name { border-color: transparent; background: transparent; font-weight: 600; }
 .name.big { font-size: 1.3rem; padding-left: 0; }
-.fold { margin-left: auto; text-align: center; }
+.fold { margin: 0.3rem 0 0.3rem auto; text-align: center; }
 .label { display: inline-block; font-size: 17px; padding: 0 0.5rem; border: 1px solid var(--line); border-radius: 1rem; color: var(--muted); }
 .status { margin: 0 0 0.3rem; }
 .ainote { border-left: 4px solid var(--line); padding-left: 0.75rem; margin: 0.75rem 0; }
