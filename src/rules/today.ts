@@ -2,6 +2,7 @@ import { showDay } from './days'
 import { distancesFrom, follows, underKeepReturning } from './graph'
 import { indexOf } from './index'
 import { objectiveLabel, openOrder } from './objectives'
+import { returnsOf } from './practice/returns'
 import { viewOf } from './progress'
 import { dueMarksOn, MARK_WORDS, returnState } from './returns'
 import type { Ctx, Day, ObjectiveRec, SessionRec, World } from './types'
@@ -44,9 +45,9 @@ export function offer(world: World, ctx: Ctx): Offer {
   for (const s of subjects) {
     const marks = ix.marks(s.id)
     if (!marks.length) continue
-    dueMarkedToday += dueMarksOn(marks, kr.has(s.id), today)
+    dueMarkedToday += dueMarksOn(returnsOf(world, s.id), kr.has(s.id), today)
     if (marks[0].day === today) firstMarkToday = true
-    const st = returnState(marks, kr.has(s.id))
+    const st = returnState(returnsOf(world, s.id), kr.has(s.id))
     if (st.finished || !st.due || st.due > today || !eligible(s.id)) continue
     const said = `Last time you said ${MARK_WORDS[st.last ?? 'yes']}.`
     due.push({ id: s.id, day: st.due, reason: st.due === today ? `Back today. ${said}` : `Due on ${showDay(st.due)}. ${said}` })

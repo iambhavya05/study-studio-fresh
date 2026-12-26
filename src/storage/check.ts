@@ -1,17 +1,11 @@
 import { isDay } from '../rules/days'
+import { PRACTICE_TYPES, type PracticeRec } from '../rules/practice/types'
 import type { Rec, RecType } from '../rules/types'
 import type { Backup } from './backupfile'
+import { isThing, maybe, number, one, practiceJoined, PRACTICE_FIELDS, text, time, words, yesNo, type Check } from './checkpractice'
 
 // A file with something missing would leave the app unable to open, so every record is looked at before anything is replaced.
 
-type Check = (value: unknown) => boolean
-const text: Check = (v) => typeof v === 'string'
-const words: Check = (v) => typeof v === 'string' && v.trim() !== ''
-const yesNo: Check = (v) => typeof v === 'boolean'
-const number: Check = (v) => typeof v === 'number' && Number.isFinite(v)
-const time: Check = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v))
-const one = (...list: string[]): Check => (v) => list.includes(v as string)
-const maybe = (check: Check): Check => (v) => v === undefined || check(v)
 const uses = one('ASK', 'TRY', 'OWN QUESTION')
 
 /** What each kind of record must have, besides its id, its number and its times. */
@@ -33,9 +27,9 @@ const FIELDS: Record<RecType, Record<string, Check>> = {
   ownquestion: { subject: text, text },
   question: { subject: text, text },
   putoff: { subject: text, day: isDay },
+  ...PRACTICE_FIELDS,
 }
-
-const isThing = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isPractice = (r: Rec): r is PracticeRec => (PRACTICE_TYPES as RecType[]).includes(r.t)
 
 /** The few settings, as each must be if it's there. */
 const SETTINGS: Record<string, Check> = {
@@ -43,6 +37,8 @@ const SETTINGS: Record<string, Check> = {
   front: (v) => isThing(v) && text(v.objective) && isDay(v.day),
   lastBackup: (v) => isThing(v) && time(v.at) && isDay(v.day) && number(v.n),
   persistAsked: yesNo,
+  dayNumber: (v) => isThing(v) && Object.values(v).every((x) => isThing(x) && words(x.unit) && number(x.count)),
+  onlyToday: (v) => isThing(v) && text(v.objective) && text(v.subject) && isDay(v.day),
   typed: (v) => isThing(v) && Object.values(v).every(text),
 }
 
@@ -55,6 +51,7 @@ function fits(records: Rec[]): (r: Rec) => boolean {
     if (r.t === 'subject') return named.has(r.id)
     if (r.t === 'objective') return Boolean(r.pack) === Boolean(r.paper)
     if (r.t === 'connection') return is(r.from, 'subject') && is(r.to, 'subject', 'objective')
+    if (isPractice(r)) return practiceJoined(r, is)
     if (!is(r.subject, 'subject')) return false
     if (r.t === 'session' && r.mark !== undefined && !is(r.mark, 'mark')) return false
     return !(r.t === 'session' || r.t === 'mark') || r.objective === undefined || is(r.objective, 'objective')

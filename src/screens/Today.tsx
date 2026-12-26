@@ -4,19 +4,12 @@ import { useApp } from '../parts/context'
 import type { SetupStep } from '../parts/route'
 import { Button } from '../parts/ui'
 import { chooseFront, openSession, putOff } from '../rules/actions'
-import { daysBetween } from '../rules/days'
+import { daysLeft } from '../rules/days'
 import { indexOf } from '../rules/index'
 import { objectiveLabel, openOrder } from '../rules/objectives'
 import { countsFor, recallLine, theoryLine } from '../rules/progress'
 import { EXTRA, NOTHING, offer } from '../rules/today'
 import { Setup } from './Setup'
-
-function daysLeft(today: string, day?: string): string | null {
-  if (!day) return null
-  const n = daysBetween(today, day)
-  if (n < 0) return null
-  return n === 0 ? 'It is today.' : n === 1 ? '1 day left' : `${n} days left`
-}
 
 export function Today({ setup }: { setup?: SetupStep }) {
   const app = useApp()

@@ -2,6 +2,7 @@ import { useState, type ReactElement } from 'react'
 import { toggleDone, tickAll } from '../rules/actions'
 import { paperBy, underKeepReturning } from '../rules/graph'
 import { packOf } from '../rules/objectives'
+import { returnsOf } from '../rules/practice/returns'
 import { rowCounts, THEORY_WORDS, tickable, viewOf, type View } from '../rules/progress'
 import { returnState, stateLabel } from '../rules/returns'
 import type { ObjectiveRec } from '../rules/types'
@@ -48,7 +49,7 @@ export function Outline({ objective }: { objective: ObjectiveRec }) {
     const done = Boolean(view.ix.theory(id).done)
     const tickBox = (parts.length === 0 && view.canBeDone(id)) || (parts.length > 0 && done)
     const expanded = open[key] ?? depth === 0
-    const state = stateLabel(returnState(view.ix.marks(id), kr.has(id)))
+    const state = stateLabel(returnState(returnsOf(world, id), kr.has(id)))
     const status = parts.length
       ? `${done ? 'Theory done. ' : ''}${rowCounts(view, id)}`
       : `${THEORY_WORDS[view.theory(id)]}${state ? `, ${state}` : ''}`

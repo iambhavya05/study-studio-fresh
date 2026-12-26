@@ -34,6 +34,14 @@ export function daysBetween(a: Day, b: Day): number {
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000)
 }
 
+/** "118 days left". Nothing once the day has gone. */
+export function daysLeft(today: Day, day: Day | undefined): string | null {
+  if (!day) return null
+  const n = daysBetween(today, day)
+  if (n < 0) return null
+  return n === 0 ? 'It is today.' : n === 1 ? '1 day left' : `${n} days left`
+}
+
 /** "Sun 3 Jan", with the year added after it when asked. */
 export function showDay(day: Day, withYear = false): string {
   const [y, m, d] = parts(day)

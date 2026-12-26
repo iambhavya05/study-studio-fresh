@@ -11,7 +11,7 @@ export function Button({ children, onClick, main, small, label, pressed, disable
   )
 }
 
-type BoxProps = { label: string; value: string; onChange: (v: string) => void; lines?: number; type?: 'text' | 'date' | 'url'; hint?: string }
+type BoxProps = { label: string; value: string; onChange: (v: string) => void; lines?: number; type?: 'text' | 'date' | 'url' | 'number'; hint?: string }
 
 /** A box to type in, with its label above it. A date has a year of four figures, so it can't be mistyped into nothing. */
 export function Box({ label, value, onChange, lines, type = 'text', hint }: BoxProps) {
@@ -24,7 +24,7 @@ export function Box({ label, value, onChange, lines, type = 'text', hint }: BoxP
       {lines ? (
         <textarea id={id} rows={lines} value={value} aria-describedby={about} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <input id={id} type={type} value={value} max={type === 'date' ? '9999-12-31' : undefined} aria-describedby={about} onChange={(e) => onChange(e.target.value)} />
+        <input id={id} type={type} value={value} max={type === 'date' ? '9999-12-31' : undefined} min={type === 'number' ? 0 : undefined} step={type === 'number' ? 'any' : undefined} aria-describedby={about} onChange={(e) => onChange(e.target.value)} />
       )}
     </div>
   )

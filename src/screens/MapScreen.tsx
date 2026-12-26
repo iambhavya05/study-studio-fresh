@@ -5,9 +5,10 @@ import { Outline } from '../parts/Outline'
 import { Box, Button } from '../parts/ui'
 import { changePaper } from '../rules/apply'
 import { dropTyped, editObjective } from '../rules/actions'
-import { isDay, showDay } from '../rules/days'
+import { daysLeft, isDay, showDay } from '../rules/days'
 import { indexOf } from '../rules/index'
 import { openOrder, packOf } from '../rules/objectives'
+import { accuracyLine, accuracyOf } from '../rules/practice/result'
 import { countsFor, recallLine, theoryLine } from '../rules/progress'
 import type { ObjectiveRec, Pack } from '../rules/types'
 
@@ -26,6 +27,7 @@ function Objective({ o, summary }: { o: ObjectiveRec; summary: boolean }) {
   const [day, setDay] = useTyped(`${box}day`, o.day ?? '')
   const [line, setLine] = useTyped(`${box}line`, o.line ?? '')
   const counts = countsFor(world, ctx.packs, o)
+  const left = daysLeft(ctx.today, o.day)
   const how = o.line || (pack ? examLine(pack, o.day) : '')
   const save = () => {
     const newDay = isDay(day) ? day : undefined
@@ -47,6 +49,8 @@ function Objective({ o, summary }: { o: ObjectiveRec; summary: boolean }) {
       {how ? <p>{`How you'll know: ${how}`}</p> : null}
       <p>{theoryLine(counts)}</p>
       <p>{`Recall: ${recallLine(counts)}`}</p>
+      {left ? <p>{left}</p> : null}
+      <p>{accuracyLine(accuracyOf(world, o.id))}</p>
       {editing ? (
         <div className="edit" role="group" aria-label="Edit">
           <Box label="Why you're learning" value={words} onChange={setWords} lines={2} />

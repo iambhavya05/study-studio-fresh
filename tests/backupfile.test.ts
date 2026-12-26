@@ -5,6 +5,12 @@ import {
 } from '../src/rules/actions'
 import { addFromText, changePaper, newObjective, pickExam, startSubject, syncPacks } from '../src/rules/apply'
 import { addDays } from '../src/rules/days'
+import { addQuestions, removeItems } from '../src/rules/practice/add'
+import { choose, endSet, say, setFact, startSet } from '../src/rules/practice/act'
+import { choiceParts, choicesFor } from '../src/rules/practice/choose'
+import { readQuestions } from '../src/rules/practice/read'
+import { stockOf } from '../src/rules/practice/stock'
+import { SAMPLES } from './helpers/practice'
 import { indexOf } from '../src/rules/index'
 import { offer } from '../src/rules/today'
 import type { MarkWord, World } from '../src/rules/types'
@@ -16,6 +22,18 @@ let count = 0
 const fresh = () => Store.open(() => new Date('2026-12-28T10:00:00Z'), `backupfile-${++count}`)
 const MISSING = 'Something is missing from this file, so nothing was changed.'
 
+const now = { iso: '2026-12-28T10:00:00.000Z', day: MON }
+
+/** The samples, and a set of ten with one answer and its reason. */
+function practise(world: World, id: () => string): World {
+  const o = indexOf(world).all('objective')[0]
+  const w = addQuestions(world, id, readQuestions(SAMPLES))
+  const part = choiceParts(cuet)[0]
+  const s = startSet(w, id, { objective: o.id, part, way: 'slowly', items: choicesFor(w, o, part)[0].items, now })
+  const done = endSet(choose(s.world, id, stockOf(s.world).answers(s.set)[0].id, 0, MON), id, s.set, now)
+  return say(setFact(done, id, stockOf(done).items[3].id, 'aside', MON), id, s.set, 1, 'reason', 'guessed')
+}
+
 /** A backup with a session, a mark, theory, a note, a link and the few settings in it. */
 async function whole(): Promise<Backup> {
   const s = await fresh()
@@ -25,6 +43,7 @@ async function whole(): Promise<Backup> {
   w = addLink(setNotes(toggleDone(w, id, algebra, MON), id, algebra, 'Brackets first', MON), id, algebra, 'https://example.org/', '')
   const o = openSession(w, id, ctxFor(MON), algebra)
   w = markSession(updateSession(o.world, id, o.session, { written: 'x', seconds: 3 }), id, ctxFor(MON), o.session, 'yes')
+  w = practise(w, id)
   w = setTyped(chooseFront(putOff(w, id, algebra, MON), indexOf(w).all('objective')[0].id, MON), 'new/words', 'learn to')
   await s.save({ ...w, settings: { ...w.settings, lastBackup: { at: '2026-12-28T10:00:00.000Z', day: MON, n: 3 } } })
   return JSON.parse(JSON.stringify(await s.backup())) as Backup
@@ -32,6 +51,7 @@ async function whole(): Promise<Backup> {
 
 type Loose = Record<string, unknown>
 const first = (b: Backup, t: string) => b.records.find((r) => r.t === t) as unknown as Loose
+const asked = (b: Backup) => b.records.find((r) => r.t === 'item' && !r.write) as unknown as Loose
 const setting = (b: Backup, key: string) => b.settings.find((r) => r.key === key) as { key: string; value: Loose }
 
 describe('a backup file with something missing', () => {
@@ -55,6 +75,14 @@ describe('a backup file with something missing', () => {
       'a subject that marks point to': (b) => { const id = first(b, 'mark').subject; b.records = b.records.filter((r) => r.id !== id) },
       'an objective that subjects are part of': (b) => { b.records = b.records.filter((r) => r.t !== 'objective') },
       'a mark that a session points to': (b) => { b.records = b.records.filter((r) => r.t !== 'mark') },
+      'a question with no answer': (b) => { delete asked(b).answer },
+      'a question with one option': (b) => { asked(b).options = ['x'] },
+      'the passage of a question': (b) => { b.records = b.records.filter((r) => r.t !== 'passage') },
+      'a set with no way': (b) => { delete first(b, 'set').way },
+      'the set of an answer': (b) => { b.records = b.records.filter((r) => r.t !== 'set') },
+      'an answer with no number': (b) => { delete first(b, 'answer').no },
+      'a reason with no words': (b) => { delete first(b, 'about').value },
+      'a fact about no question': (b) => { first(b, 'itemfact').item = 'nothing' },
       'the day of the last backup': (b) => { delete setting(b, 'lastBackup').value.day },
       'the objective put in front': (b) => { delete setting(b, 'front').value.day },
       'the words in a box': (b) => { setting(b, 'typed').value = { box: 3 } },
@@ -95,6 +123,12 @@ describe('every backup the app makes', () => {
       (w) => putOff(w, id, any(w), day), (w) => setQuestion(w, id, any(w), 'Why?', Boolean(roll(2))),
       (w) => chooseFront(w, goal(w).id, day), (w) => editObjective(w, id, goal(w).id, { closed: !roll(3), day: roll(2) ? addDays(day, 9) : undefined, dayOwn: true, line: undefined }),
       (w) => { const o = goal(w); return o.pack === cuet.id ? changePaper(w, id, o.id, cuet, cuet.papers[roll(2)].code) : w },
+      (w) => (stockOf(w).items.length ? w : addQuestions(w, id, readQuestions(SAMPLES))),
+      (w) => { const o = goal(w); const part = choiceParts(packs.find((p) => p.id === o.pack))[0]; const c = choicesFor(w, o, part)[0]; return c.items.length ? startSet(w, id, { objective: o.id, part, way: roll(2) ? 'timed' : 'slowly', items: c.items, now: { ...now, day } }).world : w },
+      (w) => { const a = indexOf(w).all('answer'); return a.length ? choose(w, id, a[roll(a.length)].id, roll(4), day) : w },
+      (w) => { const a = indexOf(w).all('set'); return a.length ? endSet(w, id, a[roll(a.length)].id, { ...now, day }) : w },
+      (w) => { const i = stockOf(w).items; return i.length ? setFact(w, id, i[roll(i.length)].id, 'aside', roll(2) ? day : undefined) : w },
+      (w) => { const i = stockOf(w).items; return i.length > 15 ? removeItems(w, id, [i[roll(i.length)].id]) : w },
       (w) => syncPacks(w, id, packs), (w) => setTyped(w, `add/${any(w)}`, 'half a wo'), (w) => dropTyped(w, 'add/'),
     ]
     await s.save(pickExam(pickExam(s.world, id, cuet, kinds).world, id, nlsat, kinds).world)

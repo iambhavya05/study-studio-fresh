@@ -1,0 +1,192 @@
+SOURCE: Sample written for testing, 24 December 2026
+SAMPLE: yes
+CHECKED: no
+
+PASSAGE: The night bus
+Two years ago the city of Merapur began running buses through the night on four routes. The buses are rarely full. On most nights fewer than a third of the seats are taken, and the transport office loses money on every trip. A councillor has now asked for the service to be stopped, on the ground that a bus nobody uses is a bus nobody needs.
+
+The figures are right, but the conclusion is too quick. Consider who is on board. A survey by the city's nurses' association found that half of the night passengers were hospital staff going on or coming off shift, and most of the rest were cleaners, guards and market porters. Before the buses ran, two hospitals had struggled to fill their night shifts; within a year both had nearly full rosters. The passengers are few, but the people who depend on them are many.
+
+There is a second point. Since the night buses started, the number of evening passengers, those who travel between eight and eleven, has risen by a fifth, although nothing about the evening service has changed. People will go out by bus only if they are sure of getting back. The late bus that someone never takes is the reason they took the early one.
+
+None of this shows that every route should be kept. The fourth route, which runs to a textile mill that has closed, carries almost no one, and its passengers could be served by moving a stop on the third. A service can be worth keeping without being worth keeping whole. The council should judge the night buses as it judges street lamps: not by how many people stand under each one, but by what the city can do because they are lit.
+END PASSAGE
+
+Q: The main point of the passage is that the night buses
+A) should be kept exactly as they are
+B) should be stopped because they lose money
+C) should be judged by what they make possible, not by how full they are
+D) are useful only to hospital staff
+ANSWER: C
+WHY: The last sentence says so with the street lamps. A clashes with dropping the fourth route, B is close to the councillor's view, and D leaves out the evening passengers.
+SUBJECT: Main point
+
+Q: Which of these can be inferred from the passage?
+A) Some people take an evening bus partly because a later one exists.
+B) Three of the four night routes now make a profit.
+C) Most nurses in Merapur own a car or a scooter.
+D) The councillor has never travelled on a night bus.
+ANSWER: A
+WHY: The third paragraph says people go out by bus only if they are sure of getting back. Nothing in the passage supports the other three, and B clashes with "loses money on every trip".
+SUBJECT: Inference
+
+Q: When the writer links the night buses to the hospitals' fuller rosters, the writer assumes that
+A) nurses would rather work at night than by day
+B) no other change in that year accounts for the fuller rosters
+C) the hospitals helped to pay for the buses
+D) every nurse on a night shift travels by bus
+ANSWER: B
+WHY: If something else, such as higher pay, filled the shifts, the link would fail. D says far more than the argument needs.
+SUBJECT: Assumption
+
+Q: Which fact, if true, would most strengthen the writer's second point, about evening passengers?
+A) Evening fares were cut in the same year.
+B) In similar cities with no night buses, evening passenger numbers stayed the same over that period.
+C) Most evening passengers are under thirty.
+D) The night buses are newer than the evening buses.
+ANSWER: B
+WHY: It compares places with and without a late bus, which points to the late bus as the cause. A gives a different cause, so it weakens the point.
+SUBJECT: Strengthen
+
+Q: Which fact, if true, would most weaken the claim that the night buses helped the hospitals to fill their night shifts?
+A) Both hospitals raised night-shift pay by a quarter just before the buses began.
+B) A few nurses still walk to work.
+C) The buses stop close to both hospitals.
+D) One of the hospitals is older than the other.
+ANSWER: A
+WHY: Higher pay is another likely cause that arrived at the same time. C would help the claim, and B and D don't touch it.
+SUBJECT: Weaken
+
+Q: To judge whether the fourth route should be dropped, it would be most useful to know
+A) who planned the route
+B) why the textile mill closed
+C) whether its passengers could reach a moved stop on the third route safely and in reasonable time
+D) how many seats each bus has
+ANSWER: C
+WHY: The writer's case for dropping the route rests on the claim that its passengers could be served by the third route. This tests that claim.
+SUBJECT: Evaluate
+
+Q: Evening passengers rose by a fifth although nothing about the evening service changed. Which explanation fits the passage best?
+A) The evening buses became faster.
+B) The night buses cost more than the evening buses.
+C) Fewer people were working in the evening.
+D) A sure way home late at night made people more willing to go out by bus.
+ANSWER: D
+WHY: It explains the rise without any change in the evening service. A says the evening service did change.
+SUBJECT: Paradox
+
+Q: What part does this statement play in the passage: "On most nights fewer than a third of the seats are taken"?
+A) It is the writer's main conclusion.
+B) It is a fact the writer accepts but says does not settle the matter.
+C) It is a claim the writer shows to be false.
+D) It is an example of what the night buses make possible.
+ANSWER: B
+WHY: The writer says "The figures are right, but the conclusion is too quick."
+SUBJECT: Boldface
+
+Q: The comparison with street lamps moves the argument forward by
+A) showing that two costs are equal
+B) relying on an expert's opinion
+C) proposing a different standard for judging the service
+D) pointing out a contradiction in the councillor's words
+ANSWER: C
+WHY: It asks the council to measure what the service makes possible instead of how many people use it.
+SUBJECT: Method of argument
+
+NO PASSAGE
+
+Q: Under Article 37 of the Constitution of India, the Directive Principles of State Policy are
+A) enforceable in any court
+B) enforceable only in the Supreme Court
+C) binding on the States but not on the Union
+D) not enforceable by any court, but fundamental in the governance of the country
+ANSWER: D
+WHY: Article 37 says both things, and adds that the State has a duty to apply the principles in making laws.
+SUBJECT: Directive Principles
+
+Q: "Prima facie" evidence is evidence that
+A) is enough at first sight to support a claim, unless it is answered
+B) has been accepted by the highest court
+C) was obtained without permission
+D) can come only from an eyewitness
+ANSWER: A
+WHY: The words mean "at first sight".
+SUBJECT: Latin legal terms
+
+Q: A shopkeeper buys a lamp for Rs. 800, marks it at Rs. 1,200 and gives a 20% discount on the marked price. The profit is
+A) Rs. 80
+B) Rs. 160
+C) Rs. 200
+D) Rs. 240
+ANSWER: B
+WHY: 20% of 1,200 is 240, so the lamp sells for 960. 960 - 800 = 160.
+SUBJECT: Arithmetic
+
+Q: What comes next: 3, 6, 11, 18, 27, ?
+A) 34
+B) 36
+C) 37
+D) 38
+ANSWER: D
+WHY: The gaps are 3, 5, 7 and 9, so the next gap is 11. 27 + 11 = 38.
+SUBJECT: General mental ability
+
+Q: In the food chain grass, grasshopper, frog, snake, the grasshopper is
+A) a primary consumer
+B) a producer
+C) a decomposer
+D) a secondary consumer
+ANSWER: A
+WHY: It eats the producer, grass, directly. The frog is the secondary consumer.
+SUBJECT: Environment
+
+Q: Rule: a person who finds lost property must take reasonable steps to find the owner before treating it as their own. Ravi finds a wallet with the owner's name and phone number inside. He tells no one, waits a week and spends the money. Under this rule alone, Ravi
+A) did nothing wrong, because he waited a week
+B) did nothing wrong, because the owner was careless
+C) broke the rule, because he took no steps to find an owner he could easily have reached
+D) broke the rule, because a finder can never keep lost property
+ANSWER: C
+WHY: The rule asks for reasonable steps, and he took none. D goes too far: the rule lets a finder keep property once those steps are taken.
+SUBJECT: Applying a rule to facts
+
+Q: The Eighth Schedule to the Constitution of India lists
+A) the States and Union territories
+B) the forms of oaths
+C) the powers of panchayats
+D) languages
+ANSWER: D
+WHY: The States are in the First Schedule, oaths in the Third and the powers of panchayats in the Eleventh.
+SUBJECT: People, culture and society
+
+Q: Rule: goods in a shop window with a price tag only invite customers to make an offer. There is a sale when the shopkeeper accepts a customer's offer. A watch in a window is tagged Rs. 2,000 by mistake; the right price is Rs. 20,000. Asha puts Rs. 2,000 on the counter and says, "I'll take the watch." The shopkeeper refuses. Asha says the shop must sell at the price shown. Using only this rule, advise Asha.
+TYPE: short
+POINTS: Issue: was there a sale at Rs. 2,000?
+Rule: a price tag only invites offers; a sale needs the shopkeeper to accept.
+Application: Asha made an offer with her money and words. The shopkeeper refused, so nothing was accepted.
+Conclusion: there was no sale, and the shop need not sell at Rs. 2,000.
+SUBJECT: Issue, rule, application, conclusion
+
+Q: Rule 1: a person who enters another's land without permission is liable to the owner. Rule 2: a person is not liable if they entered only to prevent serious harm and did no more than was needed. Imran sees smoke coming from a locked house. He climbs the wall, breaks a window and puts out a fire. On his way out he picks fruit from the garden. The owner claims against him. Using only these rules, decide the claim.
+TYPE: short
+POINTS: Issue: does Rule 2 protect Imran, and for which of his acts?
+Rule: Rule 1 makes entry without permission a wrong; Rule 2 is the exception, with two conditions.
+Application: climbing in and breaking the window were needed to stop the fire. Picking fruit was not. Say whether that spoils the whole exception or only covers the fruit, and why.
+Conclusion: a clear answer for each act.
+SUBJECT: Applying a rule to facts
+
+Q: Rule: an employer is responsible for harm an employee causes while doing the employer's work, but not for harm caused while the employee is doing something entirely for themselves. Devika delivers parcels on her company's scooter. After her last delivery she rides five kilometres in the opposite direction to visit a friend, and knocks down a pedestrian on the way. The pedestrian claims against the company. Using only this rule, decide the claim.
+TYPE: short
+POINTS: Issue: was Devika doing her employer's work when the accident happened?
+Rule: the employer is responsible for work, not for something done entirely for the employee.
+Application: the deliveries were over and she was riding the other way for a private visit. The company scooter alone does not make it work. Deal with the argument that taking the scooter back is part of the job.
+Conclusion: the company is probably not responsible, with the reason.
+SUBJECT: Issue, rule, application, conclusion
+
+Q: Should voting be compulsory in national elections?
+TYPE: essay
+POINTS: A clear stance in the first paragraph.
+Two or three separate claims, each with a reason or an example.
+The strongest argument on the other side, stated fairly, and a rebuttal.
+A sentence that tells the reader when each new angle begins.
+A close that follows from the claims.
+SUBJECT: Taking a stance
