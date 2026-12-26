@@ -1,5 +1,6 @@
 import { useState, type ReactElement } from 'react'
 import { toggleDone, tickAll } from '../rules/actions'
+import { readingAt } from '../rules/books/reading'
 import { paperBy, underKeepReturning } from '../rules/graph'
 import { packOf } from '../rules/objectives'
 import { returnsOf } from '../rules/practice/returns'
@@ -50,9 +51,10 @@ export function Outline({ objective }: { objective: ObjectiveRec }) {
     const tickBox = (parts.length === 0 && view.canBeDone(id)) || (parts.length > 0 && done)
     const expanded = open[key] ?? depth === 0
     const state = stateLabel(returnState(returnsOf(world, id), kr.has(id)))
+    const at = readingAt(world, id)
     const status = parts.length
       ? `${done ? 'Theory done. ' : ''}${rowCounts(view, id)}`
-      : `${THEORY_WORDS[view.theory(id)]}${state ? `, ${state}` : ''}`
+      : `${THEORY_WORDS[view.theory(id)]}${view.theory(id) === 'reading' && at ? `, ${at}` : ''}${state ? `, ${state}` : ''}`
     return (
       <li key={key}>
         <div className="rowline">

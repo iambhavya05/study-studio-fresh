@@ -25,7 +25,7 @@ export function QuestionInfo({ item, tools = false }: { item: ItemRec; tools?: b
 /** Every subject on the map, by name. */
 export function subjectOptions(world: Parameters<typeof indexOf>[0], first: string): { value: string; label: string }[] {
   const ix = indexOf(world)
-  const all = ix.all('subject').map((s) => ({ value: s.id, label: ix.name(s.id) })).sort((a, b) => a.label.localeCompare(b.label))
+  const all = ix.all('subject').filter((s) => !ix.isSuggested(s.id)).map((s) => ({ value: s.id, label: ix.name(s.id) })).sort((a, b) => a.label.localeCompare(b.label))
   return [{ value: '', label: first }, ...all]
 }
 

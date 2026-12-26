@@ -1,8 +1,11 @@
 import { indexOf } from '../rules/index'
+import type { FileInfo } from '../rules/books/types'
 import type { Rec, Settings, World } from '../rules/types'
 import { APP, FORMAT, type Backup, type Removed, type SettingRow } from './backupfile'
 import { sound } from './check'
-import { DB_NAME, inTx, openDb, readAll, readFile, STORES } from './db'
+import { DB_NAME, inTx, keptFile, keptFiles, openDb, readAll, readFile } from './db'
+import type { KeptFile } from './files'
+import { differs, readWorld, replaceAll, same, settingRows } from './world'
 
 export type Clock = () => Date
 /** unsaved: a change couldn't be written yet. newer: a newer version of the app has taken over the database. */
@@ -16,7 +19,7 @@ export type Trouble = 'unsaved' | 'newer' | null
 export class Store {
   private saved: World = { records: {}, settings: { nextN: 1 } }
   private queue: Promise<unknown> = Promise.resolve()
-  private readonly waiting = { puts: new Map<string, Rec>(), gone: new Map<string, Removed>(), settings: new Map<string, SettingRow>() }
+  private readonly waiting = { puts: new Map<string, Rec>(), gone: new Map<string, Removed>(), settings: new Map<string, SettingRow>(), files: new Set<string>() }
   private replacing: Promise<unknown> | null = null
   private refreshing = false
   private trouble: Trouble = null
@@ -25,8 +28,13 @@ export class Store {
   onTrouble?: (trouble: Trouble) => void
   /** Told when the world has changed because of another window. */
   onOutside?: () => void
+  /** Told when a file is kept or goes. */
+  onKept?: () => void
   /** Told when another window has saved something. */
   heard?: () => void
+
+  /** The files that are kept on this device, by fingerprint. */
+  kept: ReadonlyMap<string, FileInfo> = new Map()
 
   private constructor(private readonly db: IDBDatabase, world: World, private readonly clock: Clock, public undoReady: boolean, name: string) {
     this.saved = world
@@ -41,7 +49,9 @@ export class Store {
   static async open(clock: Clock = () => new Date(), name = DB_NAME): Promise<Store> {
     const db = await openDb(name)
     const { world, undo } = await readWorld(db)
-    return new Store(db, world, clock, undo, name)
+    const store = new Store(db, world, clock, undo, name)
+    store.kept = await keptFiles(db)
+    return store
   }
 
   /** An id that no other device could make. */
@@ -66,7 +76,7 @@ export class Store {
   }
 
   private isWaiting(): boolean {
-    return this.waiting.puts.size + this.waiting.gone.size + this.waiting.settings.size > 0
+    return Object.values(this.waiting).some((list) => list.size > 0)
   }
 
   /** Saves the next world. What's being replaced by a restore isn't changed any more. */
@@ -96,8 +106,14 @@ export class Store {
       if (next.records[id]) continue
       const kept: Removed = { id, t: 'removed', was: old.t, created: old.created, changed: old.changed, removedAt: now }
       if (old.t === 'subject') kept.names = [indexOf(before).name(id), ...indexOf(before).otherNames(id)]
+      if (next.joined?.[id]) kept.joinedTo = next.joined[id]
       puts.delete(id)
       gone.set(id, kept)
+    }
+    // A kept file goes together with the last record that names it.
+    const named = (print: string) => Object.values(next.records).some((r) => r.t === 'file' && r.print === print)
+    for (const old of Object.values(before.records)) {
+      if (old.t === 'file' && next.records[old.id] !== old && !named(old.print)) this.waiting.files.add(old.print)
     }
     for (const row of settingRows(next.settings)) if (before.settings[row.key as keyof Settings] !== row.value) settings.set(row.key, row)
     return { records, settings: next.settings }
@@ -110,16 +126,17 @@ export class Store {
 
   private async write(): Promise<void> {
     if (!this.isWaiting()) return
-    const { puts, gone, settings } = this.waiting
-    const batch = { puts: [...puts.values()], gone: [...gone.values()], settings: [...settings.values()] }
+    const { puts, gone, settings, files } = this.waiting
+    const batch = { puts: [...puts.values()], gone: [...gone.values()], settings: [...settings.values()], files: [...files] }
     try {
-      await inTx(this.db, ['records', 'removed', 'settings'], 'readwrite', (t) => {
+      await inTx(this.db, batch.files.length ? ['records', 'removed', 'settings', 'files'] : ['records', 'removed', 'settings'], 'readwrite', (t) => {
         for (const r of batch.puts) t.objectStore('records').put(r)
         for (const r of batch.gone) {
           t.objectStore('records').delete(r.id)
           t.objectStore('removed').put(r)
         }
         for (const s of batch.settings) t.objectStore('settings').put(s)
+        for (const f of batch.files) t.objectStore('files').delete(f)
       })
     } catch (e) {
       this.tell('unsaved')
@@ -128,9 +145,28 @@ export class Store {
     for (const r of batch.puts) if (puts.get(r.id) === r) puts.delete(r.id)
     for (const r of batch.gone) gone.delete(r.id)
     for (const s of batch.settings) if (settings.get(s.key) === s) settings.delete(s.key)
+    if (batch.files.length) {
+      for (const f of batch.files) files.delete(f)
+      this.kept = new Map([...this.kept].filter(([print]) => !batch.files.includes(print)))
+      this.onKept?.()
+    }
     this.tell(null)
     this.channel?.postMessage('saved')
   }
+
+  /** Keeps a file on this device. If it can't, this fails and nothing is kept. */
+  async keep(file: KeptFile): Promise<void> {
+    await this.flush().catch(() => undefined)
+    await this.inTurn(() => inTx(this.db, ['files'], 'readwrite', (t) => { t.objectStore('files').put(file) }))
+    const { blob, ...info } = file
+    this.waiting.files.delete(file.print)
+    this.kept = new Map(this.kept).set(file.print, { ...info, size: blob.size })
+    this.onKept?.()
+    this.channel?.postMessage('saved')
+  }
+
+  /** A file as it was kept. It's only read where it's asked for. */
+  file = (print: string): Promise<Blob | undefined> => keptFile(this.db, print)
 
   /** Reads everything again, because another window may have saved something. What's typed here goes first. */
   refresh(): Promise<void> {
@@ -141,8 +177,11 @@ export class Store {
       if (this.replacing) return
       await this.write()
       const { world, undo } = await readWorld(this.db)
+      const kept = await keptFiles(this.db)
       if (this.isWaiting()) return void this.refresh().catch(() => undefined)
-      if (this.replacing || !differs(world, this.saved)) return
+      if (this.replacing || (!differs(world, this.saved) && [...kept.keys()].join() === [...this.kept.keys()].join())) return
+      this.kept = kept
+      this.onKept?.()
       this.saved = world
       this.undoReady = undo
       this.onOutside?.()
@@ -205,43 +244,4 @@ export class Store {
     this.channel?.close()
     this.db.close()
   }
-}
-
-/** The same record, whatever its times say. */
-function same(a: Rec, b: Rec): boolean {
-  const [x, y] = [a, b] as unknown as Record<string, unknown>[]
-  return Object.keys({ ...x, ...y }).every((k) => k === 'created' || k === 'changed' || x[k] === y[k])
-}
-
-function differs(a: World, b: World): boolean {
-  const ids = Object.keys(a.records)
-  return ids.length !== Object.keys(b.records).length ||
-    ids.some((id) => !b.records[id] || a.records[id].changed !== b.records[id].changed || !same(a.records[id], b.records[id])) ||
-    JSON.stringify(settingRows(a.settings)) !== JSON.stringify(settingRows(b.settings))
-}
-
-function settingRows(s: Settings): SettingRow[] {
-  return Object.entries(s).filter(([, v]) => v !== undefined).map(([key, value]) => ({ key, value })).sort((a, b) => (a.key < b.key ? -1 : 1))
-}
-
-async function replaceAll(db: IDBDatabase, b: Backup, copy: Backup | null): Promise<void> {
-  await inTx(db, [...STORES], 'readwrite', (t) => {
-    t.objectStore('undo').clear()
-    if (copy) t.objectStore('undo').put({ key: 'copy', value: copy })
-    for (const s of ['records', 'removed', 'settings'] as const) t.objectStore(s).clear()
-    for (const r of b.records) t.objectStore('records').put(r)
-    for (const r of b.removed) t.objectStore('removed').put(r)
-    for (const r of b.settings) t.objectStore('settings').put(r)
-  })
-}
-
-async function readWorld(db: IDBDatabase): Promise<{ world: World; undo: boolean }> {
-  const file = await readFile(db)
-  const records: Record<string, Rec> = {}
-  for (const r of file.records) records[r.id] = r
-  const settings: Settings = { nextN: 1 }
-  for (const row of file.settings) (settings as unknown as Record<string, unknown>)[row.key] = row.value
-  const highest = file.records.reduce((most, r) => Math.max(most, r.n), 0)
-  if (settings.nextN <= highest) settings.nextN = highest + 1
-  return { world: { records, settings }, undo: file.undo }
 }

@@ -1,21 +1,18 @@
 import { useState } from 'react'
 import { AddText } from '../parts/AddText'
+import { BooksList } from '../parts/books/BooksList'
 import { useApp, useIsTyped, useTyped } from '../parts/context'
 import { Outline } from '../parts/Outline'
+import { ForLater, SideTrips, SuggestedList } from '../parts/subject/MapLists'
 import { Box, Button } from '../parts/ui'
 import { changePaper } from '../rules/apply'
 import { dropTyped, editObjective } from '../rules/actions'
 import { daysLeft, isDay, showDay } from '../rules/days'
 import { indexOf } from '../rules/index'
-import { openOrder, packOf } from '../rules/objectives'
+import { examLine, openOrder, packOf } from '../rules/objectives'
 import { accuracyLine, accuracyOf } from '../rules/practice/result'
 import { countsFor, recallLine, theoryLine } from '../rules/progress'
 import type { ObjectiveRec, Pack } from '../rules/types'
-
-/** The exam's own facts, with the person's day once they have changed it. */
-function examLine(pack: Pack, day?: string): string {
-  return `${pack.minutes} minutes, ${pack.mode}, ${pack.maxMarks} marks, on ${showDay(day ?? pack.examDay, true)}.`
-}
 
 function Objective({ o, summary }: { o: ObjectiveRec; summary: boolean }) {
   const app = useApp()
@@ -118,6 +115,17 @@ function Adding({ target }: { target: string }) {
   return adding ? <AddText target={target} label="Add subjects" onDone={() => setAdding(false)} /> : <Button onClick={() => setAdding(true)}>Add subjects</Button>
 }
 
+/** What's on the map beside the objectives. */
+function MapLists({ front }: { front?: ObjectiveRec }) {
+  return (
+    <>
+      <BooksList />
+      <SideTrips objective={front} />
+      <ForLater />
+    </>
+  )
+}
+
 export function MapScreen({ objective }: { objective?: string }) {
   const app = useApp()
   const { world, ctx } = app
@@ -138,8 +146,10 @@ export function MapScreen({ objective }: { objective?: string }) {
     return (
       <>
         <h1>Map</h1>
+        <SuggestedList />
         {order.map((o) => <Objective key={o.id} o={o} summary />)}
         {closed.map((o) => <Objective key={o.id} o={o} summary />)}
+        <MapLists front={order[0]} />
       </>
     )
   }
@@ -148,9 +158,11 @@ export function MapScreen({ objective }: { objective?: string }) {
     <>
       <Objective key={chosen.id} o={chosen} summary={false} />
       {pack ? <About o={chosen} pack={pack} /> : null}
+      <SuggestedList />
       <p>Tick the theory you've read, here or anywhere else.</p>
       <Outline objective={chosen} />
       <Adding key={`add ${chosen.id}`} target={chosen.id} />
+      <MapLists front={chosen} />
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -21,6 +21,12 @@ const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 const publicDir = fileURLToPath(new URL('./public/', import.meta.url))
 mkdirSync(publicDir, { recursive: true })
 writeFileSync(`${publicDir}icon.svg`, icon)
+
+// The worker of pdfjs-dist and its four folders of helper files go in the build as they are, under the library's own version.
+const pdfjs = fileURLToPath(new URL('./node_modules/pdfjs-dist/', import.meta.url))
+const { version } = JSON.parse(readFileSync(`${pdfjs}package.json`, 'utf8')) as { version: string }
+for (const folder of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) cpSync(`${pdfjs}${folder}`, `${publicDir}pdfjs/${version}/${folder}`, { recursive: true })
+cpSync(`${pdfjs}legacy/build/pdf.worker.min.mjs`, `${publicDir}pdfjs/${version}/pdf.worker.min.mjs`)
 
 if (process.env.VITEST) process.env.TZ = 'Asia/Kolkata'
 
@@ -46,7 +52,9 @@ export default defineConfig({
         // The published app always has this kind of service worker. Said here so that the tests build the same kind.
         mode: 'production',
         // The web manifest isn't in this list: the plugin adds it by itself, and a second entry would stop the install.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,json,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,json,woff2}', 'pdfjs/**/*'],
+        // Whatever its size: with no internet, a book needs all of them.
+        maximumFileSizeToCacheInBytes: 50 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

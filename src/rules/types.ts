@@ -1,6 +1,8 @@
 // The shapes the rules work on. Every record has an id and an order number n
 // ("added first" means the smaller n). src/storage adds the times.
 
+import type { BookRec } from './books/types'
+import { BOOK_TYPES } from './books/types'
 import type { DayNumbers, PackPart, PracticeRec } from './practice/types'
 import { PRACTICE_TYPES } from './practice/types'
 
@@ -42,13 +44,18 @@ export interface OwnQuestionRec extends Base { t: 'ownquestion'; subject: string
 export interface QuestionRec extends Base { t: 'question'; subject: string; text: string }
 export interface PutOffRec extends Base { t: 'putoff'; subject: string; day: Day }
 
+/** A subject from an AI's answer that the person hasn't accepted yet. Until then it counts in nothing. */
+export interface SuggestedRec extends Base { t: 'suggested'; subject: string }
+/** A word kept for later. It isn't on the map yet. from: the subject it was found in. */
+export interface LaterRec extends Base { t: 'later'; text: string; from?: string }
+
 export type Rec =
   | ObjectiveRec | SubjectRec | NameRec | DetailRec | ConnectionRec | MarkRec | TheoryRec | NoteRec
-  | AiNoteRec | LinkRec | SessionRec | OwnQuestionRec | QuestionRec | PutOffRec | PracticeRec
+  | AiNoteRec | LinkRec | SessionRec | OwnQuestionRec | QuestionRec | PutOffRec | SuggestedRec | LaterRec | PracticeRec | BookRec
 export type RecType = Rec['t']
 export const RECORD_TYPES: RecType[] = [
   'objective', 'subject', 'name', 'detail', 'connection', 'mark', 'theory', 'note',
-  'ainote', 'link', 'session', 'ownquestion', 'question', 'putoff', ...PRACTICE_TYPES,
+  'ainote', 'link', 'session', 'ownquestion', 'question', 'putoff', 'suggested', 'later', ...PRACTICE_TYPES, ...BOOK_TYPES,
 ]
 
 export interface Settings {
@@ -60,11 +67,14 @@ export interface Settings {
   dayNumber?: Record<string, { unit: string; count: number }>
   /** "Only this subject today", until midnight. */
   onlyToday?: { objective: string; subject: string; day: Day }
+  /** The subjects opened last, the latest first. */
+  opened?: string[]
   /** What's typed in a box and not used yet, by box. It's kept as it's typed, so closing the app loses none of it. */
   typed?: Record<string, string>
 }
 
-export interface World { records: Readonly<Record<string, Rec>>; settings: Settings }
+/** joined: for a subject that has just gone because it was joined to another one, the id of that one. The store keeps it. */
+export interface World { records: Readonly<Record<string, Rec>>; settings: Settings; joined?: Record<string, string> }
 
 export const emptyWorld = (): World => ({ records: {}, settings: { nextN: 1 } })
 

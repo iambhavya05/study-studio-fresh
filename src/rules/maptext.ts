@@ -18,6 +18,8 @@ export interface ReadOptions {
   pack?: { sources: string[]; paperSource?: string }
   /** The subject being broken down, if the text is for one. */
   target?: string
+  /** An AI's answer: a name found only in NEEDED BEFORE THIS or RELATED TO is mentioned, and isn't a problem. */
+  mentions?: boolean
 }
 export interface ReadSubject {
   ref: string; name: string; existing?: string; otherNames: string[]
@@ -26,7 +28,10 @@ export interface ReadSubject {
 /** to is null for "whatever the text is for". */
 export interface ReadConnection { type: ConnectionType; from: string; to: string | null; source?: string; line: number }
 export interface Problem { line: number; text: string }
-export interface ReadResult { subjects: ReadSubject[]; connections: ReadConnection[]; problems: Problem[] }
+/** A SAME AS with the name of a different subject: the two could become one. */
+export interface ReadJoin { name: string; other: string; line: number }
+export interface Mention { name: string; type: ConnectionType; by: string; line: number }
+export interface ReadResult { subjects: ReadSubject[]; connections: ReadConnection[]; problems: Problem[]; joins: ReadJoin[]; mentions: Mention[] }
 
 const KEYS = ['PART OF', 'NEEDED BEFORE THIS', 'RELATED TO', 'SAME AS', 'WHY', 'ASK', 'TRY', 'FROM', 'PARTS FROM'] as const
 type Key = (typeof KEYS)[number]
@@ -60,6 +65,8 @@ export function readMapText(text: string, options: ReadOptions = {}): ReadResult
   const places: Place[] = []
   const pending: Pending[] = []
   const problems: Problem[] = []
+  const joins: ReadJoin[] = []
+  const mentions: Mention[] = []
   const textParts = new Map<string, Set<string>>()
   const problem = (line: number, says: string) => problems.push({ line, text: says })
   const targetRef = target ? `@${target}` : null
@@ -130,7 +137,8 @@ export function readMapText(text: string, options: ReadOptions = {}): ReadResult
       } else if (kv.key === 'SAME AS') {
         for (const name of kv.value.split(';').map(cleanName).filter(Boolean)) {
           const other = resolve(name)
-          if (other && other !== subject.ref) problem(line, `"${name}" is the name of a different subject, so it was left out.`)
+          if (other && other !== subject.ref && !pack) joins.push({ name: subject.name, other: subjects.get(other)?.name ?? map?.name(other.slice(1)) ?? name, line })
+          else if (other && other !== subject.ref) problem(line, `"${name}" is the name of a different subject, so it was left out.`)
           else if (!other) {
             alias.set(nameKey(name), subject.ref)
             subject.otherNames.push(name)
@@ -186,6 +194,10 @@ export function readMapText(text: string, options: ReadOptions = {}): ReadResult
     const self = places[p.place].ref
     for (const name of p.names) {
       const other = resolve(name)
+      if (!other && options.mentions && p.type !== 'part') {
+        mentions.push({ name, type: p.type, by: self, line: p.line })
+        continue
+      }
       if (!other) {
         problem(p.line, `"${name}" isn't in the text or on the map, so that connection was left out.`)
         continue
@@ -223,5 +235,5 @@ export function readMapText(text: string, options: ReadOptions = {}): ReadResult
   })
   all.sort((a, b) => a.line - b.line)
   problems.sort((a, b) => a.line - b.line)
-  return { subjects: [...subjects.values()], connections: all, problems }
+  return { subjects: [...subjects.values()], connections: all, problems, joins, mentions }
 }

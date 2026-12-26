@@ -4,6 +4,7 @@ import {
 } from '../src/rules/actions'
 import { addFromText, pickExam, syncPacks } from '../src/rules/apply'
 import { indexOf } from '../src/rules/index'
+import { join } from '../src/rules/join'
 import { countsFor, theoryLine, tickable, viewOf } from '../src/rules/progress'
 import { addQuestions, removeItems } from '../src/rules/practice/add'
 import { choose, endSet, say, setFact, startSet } from '../src/rules/practice/act'
@@ -14,6 +15,7 @@ import { RECORD_TYPES, type Pack, type World } from '../src/rules/types'
 import { backupName, parseBackup, summarise } from '../src/storage/backupfile'
 import { DB_VERSION } from '../src/storage/db'
 import { Store } from '../src/storage/store'
+import { withBook } from './helpers/bookrecords'
 import { ctxFor, cuet, kinds, MON, nlsat, objective, packs, sid } from './helpers/world'
 
 let dbCount = 0
@@ -37,7 +39,7 @@ function everything(store: Store): World {
   w = updateSession(s.world, id, s.session, { written: 'Equality, freedom', step: 'look', seconds: 42 })
   w = markSession(w, id, ctxFor(MON), s.session, 'partly')
   w = chooseFront(w, indexOf(w).all('objective')[1].id, MON)
-  return practised(w, id)
+  return withBook(practised(w, id), id)
 }
 
 /** A set and a paper, answered, with every kind of record that Practice makes. */
@@ -75,8 +77,9 @@ describe('storage', () => {
     expect(note?.changed).toBe('2026-12-29T10:00:00.000Z')
   })
 
-  it('opens data saved by the version before, with nothing lost, and takes new kinds of record', async () => {
-    expect(DB_VERSION).toBe(2)
+  // The shelves as version 1 made them. Version 2 had the same ones, and version 3 has one more, for files.
+  for (const version of [1, 2]) it(`opens data saved by version ${version}, with nothing lost, and takes new kinds of record`, async () => {
+    expect(DB_VERSION).toBe(3)
     const name = `test-db-${++dbCount}`
     const at = '2026-12-01T00:00:00.000Z'
     const old = [
@@ -84,9 +87,8 @@ describe('storage', () => {
       { id: 'a2', t: 'name', n: 2, subject: 'a1', text: 'Tides', main: true, created: at, changed: at },
       { id: 'a3', t: 'mark', n: 3, subject: 'a1', day: '2026-12-01', mark: 'yes', uses: 'ASK', question: 'What are they?', written: 'The sea', created: at, changed: at },
     ]
-    // The shelves as version 1 made them.
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const r = indexedDB.open(name, 1)
+      const r = indexedDB.open(name, version)
       r.onupgradeneeded = () => {
         for (const store of ['records', 'removed']) r.result.createObjectStore(store, { keyPath: 'id' })
         for (const store of ['settings', 'undo']) r.result.createObjectStore(store, { keyPath: 'key' })
@@ -108,13 +110,15 @@ describe('storage', () => {
     expect(b.records).toEqual(old)
     expect(b.removed.map((r) => r.id)).toEqual(['a0'])
     expect([indexOf(s.world).name('a1'), s.world.settings.nextN]).toEqual(['Tides', 4])
-    await s.save(practised(pickExam(s.world, s.newId, cuet, kinds).world, s.newId))
+    await s.save(withBook(practised(pickExam(s.world, s.newId, cuet, kinds).world, s.newId), s.newId))
+    await s.keep({ print: 'ab', name: 'A book', kind: 'pdf', type: 'application/pdf', size: 3, blob: new Blob(['abc']) })
     s.close()
     const again = await Store.open(() => new Date(), name)
     expect(stockOf(again.world).sets.length).toBe(2)
     expect(again.world.records.a3).toEqual(old[2])
+    expect([...again.kept.keys()]).toEqual(['ab'])
     // A backup made before this version still opens.
-    const parsed = parseBackup(JSON.stringify({ app: 'study-studio-fresh', format: 1, made: at, records: old, removed: [], settings: [] }))
+    const parsed = parseBackup(JSON.stringify({ app: 'study-studio-fresh', format: version, made: at, records: old, removed: [], settings: [] }))
     expect(parsed.ok).toBe(true)
   })
 
@@ -172,6 +176,17 @@ describe('storage', () => {
     expect(parseBackup(JSON.stringify(b)).ok).toBe(true)
   })
 
+  it('a subject that was joined to another keeps its names and the id of that one, and nothing else', async () => {
+    const s = await fresh()
+    await s.save(pickExam(s.world, s.newId, cuet, kinds).world)
+    await s.save(addFromText(s.world, s.newId, 'Sums\nAdding up', indexOf(s.world).all('objective')[0].id))
+    const [a, b] = [sid(s.world, 'Sums'), sid(s.world, 'Adding up')]
+    await s.save(join(s.world, s.newId, packs, a, b))
+    const gone = (await s.backup()).removed.find((r) => r.id === b)
+    expect([gone?.names, gone?.joinedTo, gone?.was]).toEqual([['Adding up'], a, 'subject'])
+    expect(s.world.joined).toBe(undefined)
+  })
+
   it('"Undo the restore" puts back what was here', async () => {
     const s = await fresh()
     await s.save(everything(s))
@@ -224,49 +239,5 @@ describe('storage', () => {
     w = { ...w, records: { ...w.records, [o.id]: own } }
     w = syncPacks(w, s.newId, [cuet])
     expect(indexOf(w).all('objective')[0].day).toBe('2026-03-20')
-  })
-})
-
-describe('keeping the data', () => {
-  it('asks the browser to keep the data after the first mark or theory day, once', async () => {
-    const { keepData } = await import('../src/storage/keep')
-    let calls = 0
-    const nav = navigator as unknown as { storage?: unknown }
-    const before = nav.storage
-    Object.defineProperty(navigator, 'storage', { value: { persist: async () => { calls++; return true } }, configurable: true })
-    const s = await fresh()
-    let w = pickExam(s.world, s.newId, cuet, kinds).world
-    w = keepData(w)
-    expect(calls).toBe(0)
-    w = toggleDone(w, s.newId, sid(w, 'Algebra'), MON)
-    w = keepData(w)
-    w = keepData(w)
-    expect(calls).toBe(1)
-    expect(w.settings.persistAsked).toBe(true)
-    Object.defineProperty(navigator, 'storage', { value: before, configurable: true })
-  })
-})
-
-describe('after a restore', () => {
-  it('asks the browser on this device to keep the data again, if there are marks or theory days', async () => {
-    const keep = await import('../src/storage/keep')
-    let calls = 0
-    const nav = navigator as unknown as { storage?: unknown }
-    const before = nav.storage
-    Object.defineProperty(navigator, 'storage', { value: { persist: async () => { calls++; return true } }, configurable: true })
-    const phone = await fresh()
-    let w = pickExam(phone.world, phone.newId, cuet, kinds).world
-    w = keep.keepData(toggleDone(w, phone.newId, sid(w, 'Algebra'), MON))
-    await phone.save(w)
-    expect(calls).toBe(1)
-    const computer = await fresh()
-    const restored = keep.afterRestore(await computer.restore(await phone.backup()))
-    expect(calls).toBe(2)
-    expect(restored.settings.persistAsked).toBe(true)
-    const empty = await fresh()
-    const none = keep.afterRestore(await computer.restore(await empty.backup()))
-    expect(calls).toBe(2)
-    expect(none.settings.persistAsked).toBe(false)
-    Object.defineProperty(navigator, 'storage', { value: before, configurable: true })
   })
 })

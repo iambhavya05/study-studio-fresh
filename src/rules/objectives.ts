@@ -1,3 +1,4 @@
+import { showDay } from './days'
 import { indexOf } from './index'
 import type { Day, Kind, Kinds, ObjectiveRec, Pack, World } from './types'
 
@@ -15,6 +16,11 @@ export function openOrder(world: World, today: Day): ObjectiveRec[] {
 /** The exam's name, or the person's own words in quotation marks. */
 export function objectiveLabel(o: ObjectiveRec): string {
   return o.pack ? o.words : `\u201c${o.words}\u201d`
+}
+
+/** The exam's own facts, with the person's day once they have changed it. */
+export function examLine(pack: Pack, day?: Day): string {
+  return `${pack.minutes} minutes, ${pack.mode}, ${pack.maxMarks} marks, on ${showDay(day ?? pack.examDay, true)}.`
 }
 
 export function kindOf(kinds: Kinds, id: string | undefined): Kind {

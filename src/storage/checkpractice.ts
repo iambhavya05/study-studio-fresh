@@ -15,7 +15,7 @@ export const maybe = (check: Check): Check => (v) => v === undefined || check(v)
 export const isThing = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const count: Check = (v) => Number.isInteger(v) && (v as number) >= 0
 const choice: Check = (v) => count(v) && (v as number) < 6
-const listOf = (check: Check): Check => (v) => Array.isArray(v) && v.every(check)
+export const listOf = (check: Check): Check => (v) => Array.isArray(v) && v.every(check)
 
 export const PRACTICE_FIELDS: Record<PracticeRec['t'], Record<string, Check>> = {
   passage: { title: text, text },

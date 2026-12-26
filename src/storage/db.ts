@@ -1,6 +1,8 @@
 // A small wrapper around IndexedDB. The rest of the app goes through src/storage only.
+import type { FileInfo } from '../rules/books/types'
 import type { Rec } from '../rules/types'
 import type { Removed, SettingRow } from './backupfile'
+import type { KeptFile } from './files'
 
 export const DB_NAME = 'study-studio-fresh'
 
@@ -17,10 +19,12 @@ const UPGRADES: ((db: IDBDatabase) => void)[] = [
   // 2: practice. Its questions, sets and answers are new kinds of record on the same shelves, so nothing moves.
   // The number makes a window with the app from before let go, because it doesn't know these kinds.
   () => undefined,
+  // 3: books, with words for later and suggested subjects. files keeps each PDF and picture whole, under its fingerprint. A backup and a restore leave them alone.
+  (db) => { db.createObjectStore('files', { keyPath: 'print' }) },
 ]
 export const DB_VERSION = UPGRADES.length
 export const STORES = ['records', 'removed', 'settings', 'undo'] as const
-export type StoreName = (typeof STORES)[number]
+export type StoreName = (typeof STORES)[number] | 'files'
 
 export function openDb(name = DB_NAME): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -66,6 +70,22 @@ export async function readAll<T>(db: IDBDatabase, store: StoreName): Promise<T[]
     r.onsuccess = () => { out = r.result as T[] }
   })
   return out
+}
+
+/** What's known of every file that's kept here. The files themselves stay where they are. */
+export async function keptFiles(db: IDBDatabase): Promise<Map<string, FileInfo>> {
+  const rows = await readAll<KeptFile>(db, 'files')
+  return new Map(rows.map(({ print, name, kind, type, blob }) => [print, { print, name, kind, type, size: blob.size }]))
+}
+
+/** One kept file, if it's here. */
+export async function keptFile(db: IDBDatabase, print: string): Promise<Blob | undefined> {
+  let row: KeptFile | undefined
+  await inTx(db, ['files'], 'readonly', (t) => {
+    const r = t.objectStore('files').get(print)
+    r.onsuccess = () => { row = r.result as KeptFile | undefined }
+  })
+  return row?.blob
 }
 
 export interface Stored { records: Rec[]; removed: Removed[]; settings: SettingRow[]; undo: boolean }

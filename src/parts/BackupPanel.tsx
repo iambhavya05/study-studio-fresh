@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { backUpToday, lastBackupLine } from '../rules/backup'
+import { listKept } from '../rules/books/files'
 import { dayOf, showDay } from '../rules/days'
 import { parseBackup, summarise, type Backup, type Summary } from '../storage/backupfile'
 import { afterRestore, downloadBackup } from '../storage/keep'
@@ -43,7 +44,7 @@ export function RestorePanel() {
     setWhy('')
     try {
       await work()
-      app.update(afterRestore)
+      app.update((w, id) => listKept(afterRestore(w), id, [...app.store.kept.values()]))
       setFile(null)
       setOpen(false)
       setDone(says)

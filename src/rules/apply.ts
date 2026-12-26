@@ -4,7 +4,7 @@ import { indexOf } from './index'
 import { readMapText, type MapLookup, type ReadResult } from './maptext'
 import { nameKey } from './names'
 import { examKind } from './objectives'
-import type { ConnectionRec, DetailRec, Kinds, ObjectiveRec, Pack, SubjectRec, World } from './types'
+import type { ConnectionRec, DetailRec, Kinds, ObjectiveRec, Pack, SubjectRec, SuggestedRec, World } from './types'
 
 export type NewId = () => string
 
@@ -19,11 +19,14 @@ export function mapLookup(world: World, again?: string): MapLookup {
   }
 }
 
-/** Makes a subject with its names, or finds it. Returns its id. */
-function subjectFor(d: Draft, name: string, otherNames: string[] = []): string {
+/** Makes a subject with its names, or finds it. Returns its id. suggest: a new one is only suggested. Without it, one that was suggested is accepted. */
+function subjectFor(d: Draft, name: string, otherNames: string[] = [], suggest = false): string {
   const ix = indexOf(d.world())
   const id = ix.find(name) ?? d.add<SubjectRec>({ t: 'subject' }).id
-  if (!ix.find(name)) d.add({ t: 'name', subject: id, text: name, main: true })
+  if (!ix.find(name)) {
+    d.add({ t: 'name', subject: id, text: name, main: true })
+    if (suggest) d.add<SuggestedRec>({ t: 'suggested', subject: id })
+  } else if (!suggest && ix.isSuggested(id)) for (const r of ix.all('suggested')) if (r.subject === id) d.remove(r.id)
   const known = new Set([nameKey(name), ...[...ix.otherNames(id), ix.name(id)].map(nameKey)])
   for (const other of otherNames) {
     if (known.has(nameKey(other)) || indexOf(d.world()).find(other)) continue
@@ -34,12 +37,12 @@ function subjectFor(d: Draft, name: string, otherNames: string[] = []): string {
 }
 
 /** Saves what the reader found. Top lines go under target (an objective or a subject). */
-function save(d: Draft, read: ReadResult, by: string, target: string): { subjects: Map<string, string>; wanted: Set<string> } {
+function save(d: Draft, read: Pick<ReadResult, 'subjects' | 'connections'>, by: string, target: string, suggest = false): { subjects: Map<string, string>; wanted: Set<string> } {
   const ids = new Map<string, string>()
-  for (const s of read.subjects) ids.set(s.ref, s.existing ?? subjectFor(d, s.name, s.otherNames))
+  for (const s of read.subjects) ids.set(s.ref, s.existing ?? subjectFor(d, s.name, s.otherNames, suggest))
   for (const s of read.subjects) {
     const id = ids.get(s.ref) as string
-    if (s.existing) subjectFor(d, indexOf(d.world()).name(id), s.otherNames)
+    if (s.existing) subjectFor(d, indexOf(d.world()).name(id), s.otherNames, suggest)
     for (const key of ['why', 'ask', 'try'] as const) {
       const text = s[key]
       if (text === undefined) continue
@@ -58,7 +61,7 @@ function save(d: Draft, read: ReadResult, by: string, target: string): { subject
     const to = c.to === null ? target : idOf(c.to)
     const k = `${c.type}|${from}|${to}`
     wanted.add(k)
-    const have = indexOf(d.world()).from(from).find((x) => x.type === c.type && x.to === to && x.by === by)
+    const have = indexOf(d.world()).everyFrom(from).find((x) => x.type === c.type && x.to === to && x.by === by)
     if (have) {
       if (have.source !== c.source) d.set({ ...have, source: c.source })
     } else d.add<ConnectionRec>({ t: 'connection', type: c.type, from, to, by, source: c.source })
@@ -71,6 +74,11 @@ export function addFromText(world: World, newId: NewId, text: string, target: st
   const ix = indexOf(world)
   const read = readMapText(text, { map: mapLookup(world), target: ix.isSubject(target) ? target : undefined })
   return change(world, newId, (d) => { save(d, read, 'person', target) })
+}
+
+/** Adds what was ticked of an AI's answer. New subjects are only suggested, until the person accepts them. */
+export function addSuggested(world: World, newId: NewId, read: Pick<ReadResult, 'subjects' | 'connections'>, target: string): World {
+  return change(world, newId, (d) => { save(d, read, 'person', target, true) })
 }
 
 export function readPaper(world: World, pack: Pack, code: string, target?: string): ReadResult {

@@ -1,0 +1,29 @@
+Here's a simple map to get you started!
+
+MAP START
+**SUBJECT:** Cash book
+PART OF: Accounts
+WHY: Every rupee in or out is written here first.
+ASK: What goes into a cash book, and what doesn't?
+TRY: Write one day's receipts and payments on a cash book page.
+
+- SUBJECT: Receipts and vouchers
+- PART OF: Accounts
+- WHY: Each entry needs a paper to prove it.
+- ASK: What must a voucher show?
+
+SUBJECT: Bank reconciliation
+PART OF: Accounts
+NEEDED BEFORE THIS: Cash book
+RELATED TO: Bank charges
+SAME AS: Bank matching
+WHY: It finds what the bank knows and your book doesn't.
+ASK: Why can the bank balance and the cash book differ?
+
+SUBJECT: Trial balance
+PART OF: Final accounts
+LEVEL: 2
+NEEDED BEFORE THIS: Cash book; Ledger
+WHY: It shows whether the two sides agree.
+MAP END
+Let me know if you'd like more!

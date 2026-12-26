@@ -16,6 +16,10 @@ export interface Index {
   isSubject(id: string): boolean
   to(id: string): ConnectionRec[]
   from(id: string): ConnectionRec[]
+  /** The same, with those of suggested subjects too. to and from leave them out, so they count in nothing. */
+  everyTo(id: string): ConnectionRec[]
+  everyFrom(id: string): ConnectionRec[]
+  isSuggested(subject: string): boolean
   marks(subject: string): MarkRec[]
   theory(subject: string): { start?: TheoryRec; done?: TheoryRec }
   details(subject: string): DetailRec[]
@@ -60,11 +64,19 @@ export function indexOf(world: World): Index {
     else others.set(nm.subject, [...(others.get(nm.subject) ?? []), nm.text])
     if (!keys.has(nameKey(nm.text))) keys.set(nameKey(nm.text), nm.subject)
   }
-  const to = new Map<string, ConnectionRec[]>()
-  const from = new Map<string, ConnectionRec[]>()
+  const suggested = new Set(all('suggested').map((s) => s.subject))
+  const [to, from, everyTo, everyFrom] = Array.from({ length: 4 }, () => new Map<string, ConnectionRec[]>())
+  const put = (m: Map<string, ConnectionRec[]>, key: string, c: ConnectionRec) => {
+    const l = m.get(key)
+    if (l) l.push(c)
+    else m.set(key, [c])
+  }
   for (const c of all('connection')) {
-    to.set(c.to, [...(to.get(c.to) ?? []), c])
-    from.set(c.from, [...(from.get(c.from) ?? []), c])
+    put(everyTo, c.to, c)
+    put(everyFrom, c.from, c)
+    if (suggested.has(c.from) || suggested.has(c.to)) continue
+    put(to, c.to, c)
+    put(from, c.from, c)
   }
   const marks = group(all('mark'))
   for (const l of marks.values()) l.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.n - b.n))
@@ -97,6 +109,9 @@ export function indexOf(world: World): Index {
     isSubject: (id) => subjects.has(id),
     to: (id) => to.get(id) ?? [],
     from: (id) => from.get(id) ?? [],
+    everyTo: (id) => everyTo.get(id) ?? [],
+    everyFrom: (id) => everyFrom.get(id) ?? [],
+    isSuggested: (id) => suggested.has(id),
     marks: (s) => marks.get(s) ?? [],
     theory: (s) => theory.get(s) ?? {},
     details: (s) => details.get(s) ?? [],

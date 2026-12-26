@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppContext, type AppState } from './parts/context'
+import type { OpenBook } from './parts/pdf/book'
+import { openBook } from './parts/pdf/open'
+import { Shelf } from './parts/pdf/shelf'
 import { readRoute, routeHash, type Route } from './parts/route'
 import { useSetClock } from './parts/useSetClock'
+import { Reader } from './parts/books/Reader'
+import { Split } from './parts/books/split/Split'
 import { Trouble, type AppTrouble } from './parts/Trouble'
 import { syncPacks } from './rules/apply'
+import { listKept } from './rules/books/files'
 import { dayOf } from './rules/days'
 import type { Kinds, Pack, World } from './rules/types'
 import { MapScreen } from './screens/MapScreen'
@@ -22,15 +28,18 @@ export interface AppProps {
   dbName?: string
   updateReady?: boolean
   onUpdate?: () => void
+  /** What opens a PDF. */
+  openPdf?: OpenBook
 }
 
 const realClock = () => new Date()
 
-export function App({ packs, kinds, clock = realClock, dbName, updateReady = false, onUpdate }: AppProps) {
+export function App({ packs, kinds, clock = realClock, dbName, updateReady = false, onUpdate, openPdf = openBook }: AppProps) {
   const [store, setStore] = useState<Store | null>(null)
   const [world, setWorld] = useState<World | null>(null)
   const [trouble, setTrouble] = useState<AppTrouble>(null)
   const [tries, setTries] = useState(0)
+  const [kept, setKept] = useState<AppState['kept']>(new Map())
   const [route, setRoute] = useState<Route>(() => readRoute(window.location.hash))
 
   useEffect(() => {
@@ -39,7 +48,9 @@ export function App({ packs, kinds, clock = realClock, dbName, updateReady = fal
       if (!live) return s.close()
       s.onTrouble = setTrouble
       s.onOutside = () => setWorld(s.world)
-      s.save(syncPacks(s.world, s.newId, packs)).catch(() => undefined)
+      s.onKept = () => setKept(s.kept)
+      setKept(s.kept)
+      s.save(listKept(syncPacks(s.world, s.newId, packs), s.newId, [...s.kept.values()])).catch(() => undefined)
       askAgain(s.world).catch(() => undefined)
       setTrouble(null)
       setStore(s)
@@ -100,10 +111,11 @@ export function App({ packs, kinds, clock = realClock, dbName, updateReady = fal
     window.scrollTo?.(0, 0)
   }, [])
 
+  const shelf = useMemo(() => (store ? new Shelf(store.file, openPdf) : null), [store, openPdf])
   const app = useMemo<AppState | null>(() => {
-    if (!store || !world) return null
+    if (!store || !world || !shelf) return null
     return {
-      world, store, go, now: clock, updateReady,
+      world, store, kept, shelf, go, now: clock, updateReady,
       ctx: { packs, kinds, today },
       // The new version starts with a reload, so it waits until everything is saved.
       applyUpdate: () => { store.flush().then(() => onUpdate?.(), () => undefined) },
@@ -113,7 +125,7 @@ export function App({ packs, kinds, clock = realClock, dbName, updateReady = fal
         return store.world
       },
     }
-  }, [store, world, go, clock, updateReady, packs, kinds, today, onUpdate])
+  }, [store, world, kept, shelf, go, clock, updateReady, packs, kinds, today, onUpdate])
 
   useSetClock(world, clock, app?.update)
 
@@ -127,8 +139,10 @@ export function App({ packs, kinds, clock = realClock, dbName, updateReady = fal
       <div className="app">
         <main>
           <Trouble trouble={trouble} onTry={tryAgain} />
-          {route.screen === 'map' ? <MapScreen objective={route.objective} /> : null}
-          {route.screen === 'subject' && subjectOk ? <SubjectScreen key={route.subject} id={route.subject} /> : null}
+          {route.screen === 'map' && route.split ? <Split key={route.split} file={route.split} />
+            : route.screen === 'map' && route.read ? <Reader key={route.read} piece={route.read} back="Back to books and files" onBack={() => go({ screen: 'map' })} />
+            : route.screen === 'map' ? <MapScreen objective={route.objective} /> : null}
+          {route.screen === 'subject' && subjectOk ? <SubjectScreen key={route.subject} id={route.subject} read={route.read} /> : null}
           {route.screen === 'practice' ? <Practice key={route.objective ?? ''} objective={route.objective} view={route.view} /> : null}
           {route.screen === 'set' ? <SetScreen key={route.set} id={route.set} /> : null}
           {route.screen === 'mistakes' ? <Mistakes /> : null}

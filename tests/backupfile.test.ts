@@ -16,6 +16,7 @@ import { offer } from '../src/rules/today'
 import type { MarkWord, World } from '../src/rules/types'
 import { parseBackup, type Backup } from '../src/storage/backupfile'
 import { Store } from '../src/storage/store'
+import { withBook } from './helpers/bookrecords'
 import { ctxFor, cuet, kinds, MON, nlsat, packs, sid } from './helpers/world'
 
 let count = 0
@@ -43,7 +44,7 @@ async function whole(): Promise<Backup> {
   w = addLink(setNotes(toggleDone(w, id, algebra, MON), id, algebra, 'Brackets first', MON), id, algebra, 'https://example.org/', '')
   const o = openSession(w, id, ctxFor(MON), algebra)
   w = markSession(updateSession(o.world, id, o.session, { written: 'x', seconds: 3 }), id, ctxFor(MON), o.session, 'yes')
-  w = practise(w, id)
+  w = withBook(practise(w, id), id)
   w = setTyped(chooseFront(putOff(w, id, algebra, MON), indexOf(w).all('objective')[0].id, MON), 'new/words', 'learn to')
   await s.save({ ...w, settings: { ...w.settings, lastBackup: { at: '2026-12-28T10:00:00.000Z', day: MON, n: 3 } } })
   return JSON.parse(JSON.stringify(await s.backup())) as Backup
@@ -83,6 +84,16 @@ describe('a backup file with something missing', () => {
       'an answer with no number': (b) => { delete first(b, 'answer').no },
       'a reason with no words': (b) => { delete first(b, 'about').value },
       'a fact about no question': (b) => { first(b, 'itemfact').item = 'nothing' },
+      'a file with no fingerprint': (b) => { delete first(b, 'file').print },
+      'the name of a file': (b) => { b.records = b.records.filter((r) => r.t !== 'filename') },
+      'the file of a piece': (b) => { b.records = b.records.filter((r) => r.t !== 'file') },
+      'a piece with no last page': (b) => { delete first(b, 'piece').last },
+      'a piece that ends before it starts': (b) => { first(b, 'piece').last = 3 },
+      'the piece of a place': (b) => { b.records = b.records.filter((r) => r.t !== 'piece') },
+      'a picture with half its box': (b) => { first(b, 'picture').box = [0.1, 0.2] },
+      'a word for later with no words': (b) => { delete first(b, 'later').text },
+      'the subject of a suggestion': (b) => { first(b, 'suggested').subject = 'nothing' },
+      'the page of a picture': (b) => { delete first(b, 'picture').page },
       'the day of the last backup': (b) => { delete setting(b, 'lastBackup').value.day },
       'the objective put in front': (b) => { delete setting(b, 'front').value.day },
       'the words in a box': (b) => { setting(b, 'typed').value = { box: 3 } },
